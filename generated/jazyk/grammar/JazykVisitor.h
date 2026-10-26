@@ -1,0 +1,64 @@
+
+// Generated from jazyk/grammar/Jazyk.g4 by ANTLR 4.13.2
+
+#pragma once
+
+
+#include "antlr4-runtime.h"
+#include "JazykParser.h"
+
+
+
+/**
+ * This class defines an abstract visitor for a parse tree
+ * produced by JazykParser.
+ */
+class  JazykVisitor : public antlr4::tree::AbstractParseTreeVisitor {
+public:
+
+  /**
+   * Visit parse trees produced by JazykParser.
+   */
+    virtual std::any visitProgram(JazykParser::ProgramContext *context) = 0;
+
+    virtual std::any visitStatement(JazykParser::StatementContext *context) = 0;
+
+    virtual std::any visitVariableDeclaration(JazykParser::VariableDeclarationContext *context) = 0;
+
+    virtual std::any visitConstantDeclaration(JazykParser::ConstantDeclarationContext *context) = 0;
+
+    virtual std::any visitType(JazykParser::TypeContext *context) = 0;
+
+    virtual std::any visitAssignment(JazykParser::AssignmentContext *context) = 0;
+
+    virtual std::any visitIfStatement(JazykParser::IfStatementContext *context) = 0;
+
+    virtual std::any visitWhileStatement(JazykParser::WhileStatementContext *context) = 0;
+
+    virtual std::any visitStatementList(JazykParser::StatementListContext *context) = 0;
+
+    virtual std::any visitReadStatement(JazykParser::ReadStatementContext *context) = 0;
+
+    virtual std::any visitWriteStatement(JazykParser::WriteStatementContext *context) = 0;
+
+    virtual std::any visitExpression(JazykParser::ExpressionContext *context) = 0;
+
+    virtual std::any visitLogicalOr(JazykParser::LogicalOrContext *context) = 0;
+
+    virtual std::any visitLogicalAnd(JazykParser::LogicalAndContext *context) = 0;
+
+    virtual std::any visitComparison(JazykParser::ComparisonContext *context) = 0;
+
+    virtual std::any visitAdditive(JazykParser::AdditiveContext *context) = 0;
+
+    virtual std::any visitMultiplicative(JazykParser::MultiplicativeContext *context) = 0;
+
+    virtual std::any visitUnary(JazykParser::UnaryContext *context) = 0;
+
+    virtual std::any visitPrimary(JazykParser::PrimaryContext *context) = 0;
+
+    virtual std::any visitSeparators(JazykParser::SeparatorsContext *context) = 0;
+
+
+};
+

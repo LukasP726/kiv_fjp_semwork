@@ -1,0 +1,11 @@
+# První program v jazyce JAZYK
+
+celočíselná proměnná prvni je 5
+celočíselná proměnná druha je 8
+celočíselná proměnná součet je prvni plus druha
+
+pokud součet je větší než 10 pak
+    vypiš součet
+jinak
+    vypiš 0
+konec
