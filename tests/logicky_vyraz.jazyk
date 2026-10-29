@@ -1,0 +1,6 @@
+logická proměnná aktivní je pravda
+logická proměnná povolený je nepravda
+
+pokud aktivní a ne povolený pak
+    vypiš 1
+konec

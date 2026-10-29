@@ -148,6 +148,8 @@ endforeach()
 
 add_executable(jazyk
     src/main.cpp
+    src/semantic/SymbolTable.cpp
+    src/semantic/SemanticAnalyzer.cpp
     ${ANTLR_GENERATED_SOURCES}
 )
 
@@ -174,3 +176,21 @@ endif()
 
 message(STATUS "ANTLR4 runtime: ${ANTLR4_RUNTIME_DIR}")
 message(STATUS "ANTLR4 library: ${ANTLR4_LIBRARY}")
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(test_symbol_table
+        tests/test_symbol_table.cpp
+        src/semantic/SymbolTable.cpp
+    )
+
+    target_include_directories(test_symbol_table PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/semantic"
+    )
+
+    add_test(
+        NAME symbol_table
+        COMMAND test_symbol_table
+    )
+endif()

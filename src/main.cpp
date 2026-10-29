@@ -6,6 +6,8 @@
 #include "antlr4-runtime.h"
 #include "JazykLexer.h"
 #include "JazykParser.h"
+#include "semantic/SemanticAnalyzer.h"
+
 
 class ErrorListener final : public antlr4::BaseErrorListener {
 public:
@@ -60,7 +62,45 @@ int main(int argc, char* argv[]) {
     parser.removeErrorListeners();
     parser.addErrorListener(&errors);
 
-    parser.program();
+    auto* tree = parser.program();
+
+if (errors.errorCount != 0) {
+    std::cerr
+        << "Program obsahuje "
+        << errors.errorCount
+        << " syntaktickych chyb.\n";
+
+    return 1;
+}
+
+semantic::SemanticAnalyzer analyzer;
+analyzer.analyze(tree);
+
+if (analyzer.hasErrors()) {
+    for (const auto& error : analyzer.errors()) {
+        std::cerr
+            << "Sémantická chyba na řádku "
+            << error.line
+            << ", sloupci "
+            << error.column
+            << ": "
+            << error.message
+            << '\n';
+    }
+
+    std::cerr
+        << "Program obsahuje "
+        << analyzer.errors().size()
+        << " sémantických chyb.\n";
+
+    return 1;
+}
+
+std::cout
+    << "Syntaktická a sémantická analýza proběhla úspěšně: "
+    << filename << '\n';
+
+return 0;
 
     if (errors.errorCount != 0) {
         std::cerr
