@@ -207,6 +207,7 @@ Testy jsou rozděleny podle testované komponenty:
 
 - `symbol_table` – ověřuje správnost symbolické tabulky, deklarování identifikátorů, vnořené rozsahy, vyhledávání symbolů a zastínění identifikátorů.
 - `semantic_analyzer` – ověřuje sémantickou analýzu programu, typovou kontrolu výrazů, deklarace proměnných a konstant, přiřazování, práci s rozsahy a detekci sémantických chyb.
+- `constant_expression_evaluator` – ověřuje vyhodnocování konstantních výrazů, práci s celočíselnými a logickými literály, konstantními identifikátory, unárními a aritmetickými operátory a detekci chyb při vyhodnocování, například dělení nulou nebo celočíselného přetečení.
 
 Testy lze spustit z kořenového adresáře projektu:
 
@@ -229,7 +230,7 @@ ctest --test-dir build --output-on-failure
 100% tests passed, 0 tests failed
 ```
 
-Testy sématického analyzátoru kontrolují nejen výslednou validitu programu, ale také očekávaný počet diagnostik. To umožňuje ověřovat například správnou propagaci interního chybového typu `Type::Error` a potlačování následných diagnostik způsobených již zachycenou chybou.
+Testy sémantického analyzátoru kontrolují nejen výslednou validitu programu, ale také očekávaný počet diagnostik. To umožňuje ověřovat například správnou propagaci interního chybového typu `Type::Error` a potlačování následných diagnostik způsobených již zachycenou chybou.
 
 ## 8. Regenerování parseru
 

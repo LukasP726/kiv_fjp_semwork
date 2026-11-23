@@ -61,6 +61,7 @@ add_executable(jazyk
     src/main.cpp
     src/semantic/SymbolTable.cpp
     src/semantic/SemanticAnalyzer.cpp
+    src/semantic/ConstantExpressionEvaluator.cpp
     ${ANTLR_GENERATED_SOURCES}
 )
 
@@ -119,6 +120,7 @@ if(BUILD_TESTING)
         tests/test_semantic_analyzer.cpp
         src/semantic/SymbolTable.cpp
         src/semantic/SemanticAnalyzer.cpp
+        src/semantic/ConstantExpressionEvaluator.cpp
         ${ANTLR_GENERATED_SOURCES}
     )
 
@@ -139,6 +141,31 @@ if(BUILD_TESTING)
         NAME semantic_analyzer
         COMMAND test_semantic_analyzer
     )
+
+    add_executable(test_constant_expression_evaluator
+    tests/test_constant_expression_evaluator.cpp
+    src/semantic/SymbolTable.cpp
+    src/semantic/ConstantExpressionEvaluator.cpp
+    ${ANTLR_GENERATED_SOURCES}
+    )
+
+    target_include_directories(test_constant_expression_evaluator PRIVATE
+        src
+        generated/jazyk/grammar
+        ${ANTLR4_INCLUDE_DIRS}
+        ${ANTLR4_RUNTIME_DIR}/runtime/src
+    )
+
+    target_link_libraries(test_constant_expression_evaluator PRIVATE
+        ${ANTLR4_LIBRARY}
+    )
+
+    add_test(
+        NAME constant_expression_evaluator
+        COMMAND test_constant_expression_evaluator
+    )
+
+
 
 endif()
 
