@@ -1,125 +1,121 @@
-# JAZYK - překladač do PL/0
+# Architektura překladače JAZYK
 
-## 1. O projektu
+## 1. Cíl
 
-JAZYK je experimentální programovací jazyk vytvořený v rámci semestrální práce z předmětu KIV/FJP.
+Cílem projektu je vytvořit překladač, který převádí zdrojové programy v jazyce JAZYK do instrukčního jazyka PL/0.
 
-Cílem projektu je navrhnout jednoduchý programovací jazyk s českou syntaxí a implementovat překladač do instrukčního jazyka PL/0.
+Překladač je implementován v C++17. Pro lexikální a syntaktickou analýzu využívá nástroj ANTLR 4.13.2 a jeho C++ runtime.
 
-Překladač je implementován v C++ a pro lexikální a syntaktickou analýzu používá ANTLR 4.
+Architektura je navržena jako posloupnost samostatných fází zpracování. Jednotlivé komponenty mají oddělenou odpovědnost, což umožňuje jejich nezávislý vývoj a pozdější rozšiřování jazyka.
 
-Projekt je aktuálně ve fázi implementace základní infrastruktury překladače. Funkční je načtení zdrojového souboru a kontrola jeho syntaxe. Sémantická analýza a generování kódu PL/0 budou následovat.
+## 2. Fáze zpracování
 
-## 2. Použité technologie
+### 2.1 Načtení zdrojového souboru
 
-* C++17
-* CMake
-* ANTLR 4.13.2
-* ANTLR C++ Runtime 4.13.2
-* PL/0 jako cílový jazyk
+Program obdrží cestu ke zdrojovému souboru jako argument příkazové řádky. Obsah souboru je načten a předán lexikálnímu analyzátoru.
 
-Pro sestavení jsou potřeba C++ překladač, CMake, systémové vývojové knihovny a sestavený ANTLR C++ Runtime.
+Tato část je implementována.
 
-Java je potřeba při regenerování parseru z gramatiky. Pro běžné sestavení lze využít již vygenerované zdrojové soubory uložené v repozitáři.
+### 2.2 Lexikální analýza
 
-## 3. Struktura projektu
+Lexer vytvořený z gramatiky `grammar/Jazyk.g4` převádí vstupní text na posloupnost tokenů.
 
-```text
-jazyk/
-├── grammar/       # Zdrojová gramatika ANTLR
-├── generated/     # Vygenerovaný lexer, parser a visitor
-├── src/           # Implementace překladače v C++
-├── tests/         # Testovací programy v jazyce JAZYK
-├── scripts/       # Pomocné skripty
-├── docs/          # Podrobnější dokumentace
-├── CMakeLists.txt
-└── README.md
-```
+Tokeny zahrnují zejména:
 
-## 4. Rychlý start
+- klíčová slova,
+- identifikátory,
+- celočíselné literály,
+- operátory,
+- oddělovače příkazů.
 
-### Požadavky
+Lexikální pravidla jsou definována v gramatice ANTLR. Vygenerované zdrojové soubory se nacházejí v adresáři `generated/`.
 
-Na Kali Linuxu nebo Debianu lze základní nástroje nainstalovat příkazy:
+Tato část je implementována.
 
-```bash
-sudo apt update
-sudo apt install -y build-essential cmake git uuid-dev
-```
+### 2.3 Syntaktická analýza
 
-Před sestavením musí být k dispozici ANTLR C++ Runtime 4.13.2 včetně sestavené statické knihovny.
+Parser kontroluje, zda posloupnost tokenů odpovídá syntaxi jazyka JAZYK.
 
-Postup instalace a konfigurace závislostí popisuje [dokumentace vývojového prostředí](docs/DEVELOPMENT.md).
+Výsledkem je parse tree (syntaktický strom) vytvořený ANTLR. Ten zachycuje strukturu vstupního programu a slouží jako vstup pro následné zpracování.
 
-### Sestavení
+Syntaktické chyby jsou zachytávány pomocí chybového posluchače a obsahují informaci o místě jejich výskytu, zejména číslo řádku a sloupce.
 
-V kořenovém adresáři projektu spusť:
+Tato část je implementována.
 
-```bash
-./scripts/build.sh
-```
+### 2.4 Sémantická analýza
 
-Pokud je ANTLR runtime umístěn mimo výchozí adresář, nastav proměnnou `ANTLR4_RUNTIME_DIR`:
+Sémantická analýza ověřuje význam programu a kontroluje, zda jsou jednotlivé konstrukce použity v souladu s pravidly jazyka.
 
-```bash
-ANTLR4_RUNTIME_DIR="/cesta/k/antlr4/Cpp" ./scripts/build.sh
-```
+Aktuální implementace využívá návrhový vzor Visitor nad parse tree vytvořeným ANTLR. Sémantický analyzátor postupně prochází jednotlivé konstrukce programu a provádí jejich kontrolu.
 
-Výsledný spustitelný soubor bude v `build/jazyk`.
+Součástí této fáze je:
 
-### Spuštění
+- **Tabulka symbolů** – uchovává informace o deklarovaných identifikátorech, jejich typech, druzích a rozsazích platnosti.
+- **Správa rozsahů platnosti** – podporuje vnořené bloky, vyhledávání symbolů v nadřazených rozsazích a zastínění identifikátorů.
+- **Kontrola deklarací** – ověřuje, zda jsou identifikátory deklarovány před použitím a zda nedochází k duplicitním deklaracím v rámci jednoho rozsahu.
+- **Typová kontrola** – ověřuje kompatibilitu operandů, výrazů, podmínek a přiřazení.
+- **Kontrola konstant** – rozlišuje proměnné a konstanty a zakazuje změnu hodnoty konstanty.
+- **Diagnostika chyb** – zaznamenává sémantické chyby včetně místa jejich výskytu.
 
-```bash
-./build/jazyk tests/prvni_program.jazyk
-```
+Pro interní zpracování chyb používá analyzátor speciální typ `Type::Error`. Nejde o typ dostupný v jazyce JAZYK, ale o interní stav, který umožňuje propagovat již zachycenou chybu a omezovat vznik následných diagnostik způsobených stejným problémem. Analýza přitom pokračuje, aby bylo možné odhalit i další nezávislé chyby v programu.
 
-Při úspěšné syntaktické analýze program vypíše potvrzení o zpracování souboru.
+Sémantická analýza a tabulka symbolů jsou implementovány a pokryty samostatnými automatickými testy.
 
-**Aktuální omezení:** Program zatím pouze kontroluje syntaxi. Negeneruje instrukce PL/0 ani nespouští výsledný program.
+### 2.5 Generování PL/0
 
-## 5. Regenerování parseru
+Po úspěšném dokončení sémantické analýzy bude následovat generování instrukcí cílového jazyka PL/0.
 
-Pokud se změní `grammar/Jazyk.g4`, je potřeba vygenerovat nové zdrojové soubory ANTLR.
+Generátor bude zodpovědný zejména za:
 
-Při dostupném JAR souboru:
+- překlad deklarací proměnných a konstant,
+- vyhodnocování výrazů,
+- překlad přiřazení,
+- překlad podmínek a cyklů,
+- zpracování vstupu a výstupu,
+- překlad podprogramů.
 
-```bash
-ANTLR_JAR="$HOME/tools/antlr/antlr-4.13.2-complete.jar" \
-    ./scripts/generate-parser.sh
-```
+Konkrétní mapování konstrukcí jazyka JAZYK na instrukce PL/0 bude navrženo s ohledem na možnosti cílového interpretu.
 
-Potom projekt znovu sestav:
+Tato fáze zatím není implementována.
 
-```bash
-./scripts/build.sh
-```
+### 2.6 Spuštění cílového programu
 
-Přesný postup včetně požadavků na verzi ANTLR je uveden v [dokumentaci vývojového prostředí](DEVELOPMENT.md).
+Vygenerovaný kód bude možné spustit pomocí externího interpretu PL/0. Interpret není součástí překladače ani tohoto repozitáře.
 
-## 6. Dokumentace
+Tato fáze bude ověřována integračními testy po implementaci generátoru.
 
-* [Vývojové prostředí a sestavení](DEVELOPMENT.md)
-* [Architektura překladače](ARCHITECTURE.md)
-* [Specifikace jazyka JAZYK](LANGUAGE.md)
+## 3. Zásady návrhu
 
-## 7. Aktuální stav
+- Zdrojovou definicí syntaxe jazyka je `grammar/Jazyk.g4`.
+- Vygenerované soubory v `generated/` se neupravují ručně.
+- Sémantická pravidla jsou oddělena od lexikální a syntaktické analýzy.
+- Tabulka symbolů je samostatnou komponentou sémantické analýzy.
+- Generátor PL/0 bude oddělený od sémantického analyzátoru.
+- Chybové diagnostiky mají obsahovat co nejpřesnější informaci o místě a příčině problému.
+- Jednotlivé fáze zpracování mají být navrženy tak, aby bylo možné jejich implementaci rozšiřovat bez zásadních zásahů do ostatních částí překladače.
+- Automatické testy ověřují chování jednotlivých komponent nezávisle na sobě.
 
-* [x] Základní gramatika ANTLR
-* [x] Generování C++ lexeru a parseru
-* [x] Sestavení ANTLR C++ Runtime
-* [x] Sestavení projektu pomocí CMake
-* [x] Načítání zdrojového souboru
-* [x] Základní hlášení syntaktických chyb
-* [x] Úspěšná syntaktická analýza ukázkového programu
-* [ ] Sémantická analýza
-* [ ] Kontrola deklarací a typů
-* [ ] Generování kódu PL/0
-* [ ] Spuštění přeložených programů v interpretu PL/0
-* [ ] Rozšířená sada automatických testů
+## 4. Aktuální stav projektu
 
-## 8. Spolupráce
+### Implementováno
 
-Před změnou gramatiky je vhodné ověřit, jak se změna projeví na existujících testech. Po každé změně gramatiky je nutné aktualizovat vygenerované soubory a znovu sestavit projekt.
+- načtení zdrojového souboru,
+- lexikální analýza pomocí ANTLR,
+- syntaktická analýza pomocí ANTLR,
+- detekce a diagnostika syntaktických chyb,
+- sémantická analýza pomocí ANTLR Visitor,
+- tabulka symbolů a správa vnořených rozsahů platnosti,
+- kontrola deklarací a zastínění identifikátorů,
+- typová kontrola celočíselných a logických výrazů,
+- kontrola přiřazení a konstant,
+- propagace interního chybového typu `Type::Error`,
+- automatické unit testy a jejich spouštění pomocí CTest,
+- sestavení projektu pomocí CMake.
 
-Základním pravidlem je udržovat zdrojovou gramatiku v `grammar/Jazyk.g4` a nepovažovat ručně upravené soubory v `generated/` za zdroj pravdy.
+### Plánováno
 
+- vyhodnocování konstantních výrazů pomocí samostatného Visitoru,
+- případná mezireprezentace programu nezávislá na ANTLR,
+- generování instrukčního kódu PL/0,
+- podpora dalších jazykových konstrukcí,
+- integrační testy s externím interpretem PL/0.
