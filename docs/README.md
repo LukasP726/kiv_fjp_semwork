@@ -1,4 +1,4 @@
-# JAZYK — překladač do PL/0
+# JAZYK - překladač do PL/0
 
 ## 1. O projektu
 
@@ -94,13 +94,13 @@ Potom projekt znovu sestav:
 ./scripts/build.sh
 ```
 
-Přesný postup včetně požadavků na verzi ANTLR je uveden v [dokumentaci vývojového prostředí](docs/DEVELOPMENT.md).
+Přesný postup včetně požadavků na verzi ANTLR je uveden v [dokumentaci vývojového prostředí](DEVELOPMENT.md).
 
 ## 6. Dokumentace
 
-* [Vývojové prostředí a sestavení](docs/DEVELOPMENT.md)
-* [Architektura překladače](docs/ARCHITECTURE.md)
-* [Specifikace jazyka JAZYK](docs/LANGUAGE.md)
+* [Vývojové prostředí a sestavení](DEVELOPMENT.md)
+* [Architektura překladače](ARCHITECTURE.md)
+* [Specifikace jazyka JAZYK](LANGUAGE.md)
 
 ## 7. Aktuální stav
 
