@@ -116,6 +116,7 @@ private:
 
     static bool isInteger(Type type);
     static bool isBoolean(Type type);
+    static bool isError(Type type);
 };
 
 } // namespace semantic

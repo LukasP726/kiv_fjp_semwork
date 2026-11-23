@@ -4,7 +4,8 @@ namespace semantic {
 
 enum class Type {
     Integer,
-    Boolean
+    Boolean,
+    Error
 };
 
 enum class SymbolKind {
@@ -19,5 +20,3 @@ enum class ScopeKind {
 };
 
 } // namespace semantic
-
-

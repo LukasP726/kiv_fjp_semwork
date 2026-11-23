@@ -50,6 +50,10 @@ bool SemanticAnalyzer::isBoolean(Type type) {
     return type == Type::Boolean;
 }
 
+bool SemanticAnalyzer::isError(Type type) {
+    return type == Type::Error;
+}
+
 Type SemanticAnalyzer::typeFromContext(
     JazykParser::TypeContext* ctx
 ) const {
@@ -78,7 +82,7 @@ std::any SemanticAnalyzer::visitVariableDeclaration(
     const Type declaredType = typeFromContext(ctx->type());
     const Type initializerType = expressionType(ctx->expression());
 
-    if (declaredType != initializerType) {
+    if (!isError(initializerType) && declaredType != initializerType) {
         reportError(
             ctx,
             "Inicializacni vyraz promenne '" + name +
@@ -115,7 +119,7 @@ std::any SemanticAnalyzer::visitConstantDeclaration(
     const Type declaredType = typeFromContext(ctx->type());
     const Type initializerType = expressionType(ctx->expression());
 
-    if (declaredType != initializerType) {
+    if (!isError(initializerType) && declaredType != initializerType) {
         reportError(
             ctx,
             "Inicializacni vyraz konstanty '" + name +
@@ -131,52 +135,54 @@ std::any SemanticAnalyzer::visitConstantDeclaration(
     //
     // Složené výrazy budeme řešit při rozšíření
     // vyhodnocování konstantních výrazů.
+    if(!isError(initializerType)){
 
-    auto* expression = ctx->expression();
-    auto* logicalOr = expression->logicalOr();
+        auto* expression = ctx->expression();
+        auto* logicalOr = expression->logicalOr();
 
-    if (logicalOr->logicalAnd().size() == 1) {
-        auto* logicalAnd = logicalOr->logicalAnd(0);
+        if (logicalOr->logicalAnd().size() == 1) {
+            auto* logicalAnd = logicalOr->logicalAnd(0);
 
-        if (logicalAnd->comparison().size() == 1) {
-            auto* comparison = logicalAnd->comparison(0);
+            if (logicalAnd->comparison().size() == 1) {
+                auto* comparison = logicalAnd->comparison(0);
 
-            if (comparison->additive().size() == 1) {
-                auto* additive = comparison->additive(0);
+                if (comparison->additive().size() == 1) {
+                    auto* additive = comparison->additive(0);
 
-                if (additive->multiplicative().size() == 1) {
-                    auto* multiplicative =
-                        additive->multiplicative(0);
+                    if (additive->multiplicative().size() == 1) {
+                        auto* multiplicative =
+                            additive->multiplicative(0);
 
-                    if (multiplicative->unary().size() == 1) {
-                        auto* unary = multiplicative->unary(0);
+                        if (multiplicative->unary().size() == 1) {
+                            auto* unary = multiplicative->unary(0);
 
-                        if (unary->primary() != nullptr) {
-                            auto* primary = unary->primary();
+                            if (unary->primary() != nullptr) {
+                                auto* primary = unary->primary();
 
-                            if (declaredType == Type::Integer &&
-                                primary->INTEGER() != nullptr) {
-                                try {
-                                    value = std::stoll(
-                                        primary->INTEGER()->getText()
-                                    );
-                                } catch (...) {
-                                    reportError(
-                                        ctx,
-                                        "Ciselna konstanta '" + name +
-                                        "' je mimo podporovany rozsah."
-                                    );
+                                if (declaredType == Type::Integer &&
+                                    primary->INTEGER() != nullptr) {
+                                    try {
+                                        value = std::stoll(
+                                            primary->INTEGER()->getText()
+                                        );
+                                    } catch (...) {
+                                        reportError(
+                                            ctx,
+                                            "Ciselna konstanta '" + name +
+                                            "' je mimo podporovany rozsah."
+                                        );
+                                    }
+                                } else if (
+                                    declaredType == Type::Boolean &&
+                                    primary->PRAVDA() != nullptr
+                                ) {
+                                    value = true;
+                                } else if (
+                                    declaredType == Type::Boolean &&
+                                    primary->NEPRAVDA() != nullptr
+                                ) {
+                                    value = false;
                                 }
-                            } else if (
-                                declaredType == Type::Boolean &&
-                                primary->PRAVDA() != nullptr
-                            ) {
-                                value = true;
-                            } else if (
-                                declaredType == Type::Boolean &&
-                                primary->NEPRAVDA() != nullptr
-                            ) {
-                                value = false;
                             }
                         }
                     }
@@ -184,7 +190,6 @@ std::any SemanticAnalyzer::visitConstantDeclaration(
             }
         }
     }
-
     Symbol symbol{
         name,
         SymbolKind::Constant,
@@ -235,7 +240,7 @@ std::any SemanticAnalyzer::visitAssignment(
 
     const Type assignedType = expressionType(ctx->expression());
 
-    if (symbol->type != assignedType) {
+    if (!isError(assignedType) && symbol->type != assignedType) {
         reportError(
             ctx,
             "Prirazovana hodnota ma nespravny typ pro '" +
@@ -251,7 +256,7 @@ std::any SemanticAnalyzer::visitIfStatement(
 ) {
     const Type conditionType = expressionType(ctx->expression());
 
-    if (!isBoolean(conditionType)) {
+    if (!isError(conditionType) && !isBoolean(conditionType)) {
         reportError(
             ctx,
             "Podminka prikazu 'pokud' musi byt logicka."
@@ -272,7 +277,7 @@ std::any SemanticAnalyzer::visitWhileStatement(
 ) {
     const Type conditionType = expressionType(ctx->expression());
 
-    if (!isBoolean(conditionType)) {
+    if (!isError(conditionType) && !isBoolean(conditionType)) {
         reportError(
             ctx,
             "Podminka cyklu 'dokud' musi byt logicka."
@@ -334,7 +339,7 @@ Type SemanticAnalyzer::expressionType(
     antlr4::ParserRuleContext* ctx
 ) {
     if (ctx == nullptr) {
-        return Type::Integer;
+        return Type::Error;
     }
 
     const std::any result = visit(ctx);
@@ -343,7 +348,7 @@ Type SemanticAnalyzer::expressionType(
         return std::any_cast<Type>(result);
     }
 
-    return Type::Integer;
+    return Type::Error;
 }
 
 std::any SemanticAnalyzer::visitExpression(
@@ -363,16 +368,27 @@ std::any SemanticAnalyzer::visitLogicalOr(
     }
 
     // Operátor "nebo" vyžaduje logické operandy.
+    bool hasError = false;
+
     for (auto* operand : operands) {
-        if (!isBoolean(expressionType(operand))) {
+        const Type operandType = expressionType(operand);
+
+        if (isError(operandType)) {
+            hasError = true;
+            continue;
+        }
+
+        if (!isBoolean(operandType)) {
             reportError(
                 ctx,
                 "Operator 'nebo' vyzaduje logicke operandy."
             );
+
+            hasError = true;
         }
     }
 
-    return Type::Boolean;
+    return hasError ? Type::Error : Type::Boolean;
 }
 
 
@@ -387,16 +403,27 @@ std::any SemanticAnalyzer::visitLogicalAnd(
     }
 
     // Operátor "a" vyžaduje logické operandy.
+    bool hasError = false;
+
     for (auto* operand : operands) {
-        if (!isBoolean(expressionType(operand))) {
+        const Type operandType = expressionType(operand);
+
+        if (isError(operandType)) {
+            hasError = true;
+            continue;
+        }
+
+        if (!isBoolean(operandType)) {
             reportError(
                 ctx,
                 "Operator 'a' vyzaduje logicke operandy."
             );
+
+            hasError = true;
         }
     }
 
-    return Type::Boolean;
+    return hasError ? Type::Error : Type::Boolean;
 }
 
 
@@ -411,11 +438,18 @@ std::any SemanticAnalyzer::visitComparison(
 
     const Type rightType = expressionType(ctx->additive(1));
 
+    // Chyba v některém operandu se propaguje dál.
+    if (isError(leftType) || isError(rightType)) {
+        return Type::Error;
+    }
+
     if (!isInteger(leftType) || !isInteger(rightType)) {
         reportError(
             ctx,
             "Porovnavani vyzaduje celo-ciselne operandy."
         );
+
+        return Type::Error;
     }
 
     return Type::Boolean;
@@ -432,16 +466,27 @@ std::any SemanticAnalyzer::visitAdditive(
     }
 
     // Sčítání a odčítání pracuje pouze s celými čísly.
+    bool hasError = false;
+
     for (auto* operand : operands) {
-        if (!isInteger(expressionType(operand))) {
+        const Type operandType = expressionType(operand);
+
+        if (isError(operandType)) {
+            hasError = true;
+            continue;
+        }
+
+        if (!isInteger(operandType)) {
             reportError(
                 ctx,
                 "Scitani a odcitani vyzaduje celo-ciselne operandy."
             );
+
+            hasError = true;
         }
     }
 
-    return Type::Integer;
+    return hasError ? Type::Error : Type::Integer;
 }
 
 std::any SemanticAnalyzer::visitMultiplicative(
@@ -456,16 +501,27 @@ std::any SemanticAnalyzer::visitMultiplicative(
 
     // Pokud je použit operátor krát nebo děleno,
     // všechny operandy musí být celočíselné.
+    bool hasError = false;
+
     for (auto* operand : operands) {
-        if (!isInteger(expressionType(operand))) {
+        const Type operandType = expressionType(operand);
+
+        if (isError(operandType)) {
+            hasError = true;
+            continue;
+        }
+
+        if (!isInteger(operandType)) {
             reportError(
                 ctx,
                 "Nasobeni a deleni vyzaduje celo-ciselne operandy."
             );
+
+            hasError = true;
         }
     }
 
-    return Type::Integer;
+    return hasError ? Type::Error : Type::Integer;
 }
 
 std::any SemanticAnalyzer::visitUnary(
@@ -477,12 +533,18 @@ std::any SemanticAnalyzer::visitUnary(
 
     const Type operandType = expressionType(ctx->unary());
 
+    if (isError(operandType)) {
+        return Type::Error;
+    }
+
     if (ctx->NE() != nullptr) {
         if (!isBoolean(operandType)) {
             reportError(
                 ctx,
                 "Operator 'ne' vyzaduje logicky operand."
             );
+
+            return Type::Error;
         }
 
         return Type::Boolean;
@@ -493,6 +555,8 @@ std::any SemanticAnalyzer::visitUnary(
             ctx,
             "Unarni minus vyzaduje ciselny operand."
         );
+
+        return Type::Error;
     }
 
     return Type::Integer;
@@ -509,6 +573,8 @@ std::any SemanticAnalyzer::visitPrimary(
                 ctx,
                 "Ciselny literal je mimo podporovany rozsah."
             );
+
+            return Type::Error;
         }
 
         return Type::Integer;
@@ -529,7 +595,7 @@ std::any SemanticAnalyzer::visitPrimary(
                 "Identifikator '" + name + "' nebyl deklarovan."
             );
 
-            return Type::Integer;
+            return Type::Error;
         }
 
         return symbol->type;
@@ -539,7 +605,7 @@ std::any SemanticAnalyzer::visitPrimary(
         return visit(ctx->expression());
     }
 
-    return Type::Integer;
+    return Type::Error;
 }
 
 } // namespace semantic

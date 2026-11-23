@@ -6,7 +6,6 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# ANTLR4 C++ runtime.
 set(ANTLR4_RUNTIME_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/../antlr4/runtime/Cpp"
     CACHE PATH "Path to the ANTLR4 C++ runtime directory"
@@ -32,7 +31,6 @@ if(NOT EXISTS "${ANTLR4_LIBRARY}")
     )
 endif()
 
-# ANTLR generated sources.
 set(GENERATED_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/generated/jazyk/grammar"
 )
@@ -53,7 +51,12 @@ foreach(source_file IN LISTS ANTLR_GENERATED_SOURCES)
     endif()
 endforeach()
 
-# Main compiler executable.
+find_package(Threads REQUIRED)
+
+# --------------------------------------------------
+# Main compiler executable
+# --------------------------------------------------
+
 add_executable(jazyk
     src/main.cpp
     src/semantic/SymbolTable.cpp
@@ -68,15 +71,16 @@ target_include_directories(jazyk PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src/semantic"
 )
 
-find_package(Threads REQUIRED)
-
 target_link_libraries(jazyk PRIVATE
     "${ANTLR4_LIBRARY}"
     Threads::Threads
     uuid
 )
 
-# Compiler warnings.
+# --------------------------------------------------
+# Compiler warnings
+# --------------------------------------------------
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(jazyk PRIVATE
         -Wall
@@ -85,10 +89,16 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     )
 endif()
 
-# Tests.
+# --------------------------------------------------
+# Tests
+# --------------------------------------------------
+
 include(CTest)
 
 if(BUILD_TESTING)
+
+    # Symbol table tests
+
     add_executable(test_symbol_table
         tests/test_symbol_table.cpp
         src/semantic/SymbolTable.cpp
@@ -102,6 +112,34 @@ if(BUILD_TESTING)
         NAME symbol_table
         COMMAND test_symbol_table
     )
+
+    # Semantic analyzer tests
+
+    add_executable(test_semantic_analyzer
+        tests/test_semantic_analyzer.cpp
+        src/semantic/SymbolTable.cpp
+        src/semantic/SemanticAnalyzer.cpp
+        ${ANTLR_GENERATED_SOURCES}
+    )
+
+    target_include_directories(test_semantic_analyzer PRIVATE
+        "${ANTLR4_INCLUDE_DIR}"
+        "${GENERATED_DIR}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/semantic"
+    )
+
+    target_link_libraries(test_semantic_analyzer PRIVATE
+        "${ANTLR4_LIBRARY}"
+        Threads::Threads
+        uuid
+    )
+
+    add_test(
+        NAME semantic_analyzer
+        COMMAND test_semantic_analyzer
+    )
+
 endif()
 
 message(STATUS "ANTLR4 runtime: ${ANTLR4_RUNTIME_DIR}")

@@ -199,7 +199,39 @@ printf 'celočíselná proměnná x je\n' > /tmp/chybny_program.jazyk
 
 Překladač by měl ohlásit syntaktickou chybu a skončit s nenulovým návratovým kódem.
 
-## 7. Regenerování parseru
+## 7. Spouštění automatických testů
+
+Projekt používá CTest pro spouštění automatických testů.
+
+Testy jsou rozděleny podle testované komponenty:
+
+- `symbol_table` – ověřuje správnost symbolické tabulky, deklarování identifikátorů, vnořené rozsahy, vyhledávání symbolů a zastínění identifikátorů.
+- `semantic_analyzer` – ověřuje sémantickou analýzu programu, typovou kontrolu výrazů, deklarace proměnných a konstant, přiřazování, práci s rozsahy a detekci sémantických chyb.
+
+Testy lze spustit z kořenového adresáře projektu:
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Parametr `--output-on-failure` zajistí zobrazení podrobností pouze u neúspěšných testů.
+
+Po změně zdrojových souborů je nejprve nutné projekt znovu sestavit:
+
+```bash
+./scripts/build.sh
+ctest --test-dir build --output-on-failure
+```
+
+Úspěšné spuštění všech testů je indikováno výstupem:
+
+```text
+100% tests passed, 0 tests failed
+```
+
+Testy sématického analyzátoru kontrolují nejen výslednou validitu programu, ale také očekávaný počet diagnostik. To umožňuje ověřovat například správnou propagaci interního chybového typu `Type::Error` a potlačování následných diagnostik způsobených již zachycenou chybou.
+
+## 8. Regenerování parseru
 
 Zdrojová gramatika je v:
 
@@ -230,7 +262,7 @@ git status --short
 
 a zahrň odpovídající aktualizace `grammar/` a `generated/` do commitu.
 
-## 8. Řešení problémů
+## 9. Řešení problémů
 
 ### CMake nenajde ANTLR hlavičky
 
@@ -258,7 +290,7 @@ Zkontroluj obsah adresáře `generated/`. Pokud chybí soubory lexeru nebo parse
 
 Ověř, že všechny vygenerované soubory pocházejí ze stejné verze gramatiky a stejné verze ANTLR. Potom projekt znovu sestav.
 
-## 9. Externí interpret PL/0
+## 10. Externí interpret PL/0
 
 Interpret PL/0 není součástí tohoto repozitáře.
 
