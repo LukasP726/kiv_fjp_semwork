@@ -145,7 +145,33 @@ std::any ConstantExpressionEvaluator::visitLogicalAnd(
 std::any ConstantExpressionEvaluator::visitComparison(
     JazykParser::ComparisonContext* ctx
 ) {
-    if (ctx->additive().size() != 1) {
+    // Bez porovnávacího operátoru pouze vyhodnotíme levý operand.
+    if (ctx->additive().size() == 1) {
+        return visit(ctx->additive(0));
+    }
+
+    auto lhsResult = std::any_cast<ConstantEvaluationResult>(
+        visit(ctx->additive(0))
+    );
+
+    auto rhsResult = std::any_cast<ConstantEvaluationResult>(
+        visit(ctx->additive(1))
+    );
+
+    // Chyba v kterémkoliv operandu znamená chybu celého výrazu.
+    if (lhsResult.status == ConstantEvaluationStatus::Error ||
+        rhsResult.status == ConstantEvaluationStatus::Error) {
+        return ConstantEvaluationResult{
+            ConstantEvaluationStatus::Error,
+            std::nullopt,
+            std::nullopt
+        };
+    }
+
+    // Pokud alespoň jeden operand závisí na runtime hodnotě,
+    // nelze výsledek vyhodnotit při překladu.
+    if (lhsResult.status == ConstantEvaluationStatus::NotConstant ||
+        rhsResult.status == ConstantEvaluationStatus::NotConstant) {
         return ConstantEvaluationResult{
             ConstantEvaluationStatus::NotConstant,
             std::nullopt,
@@ -153,7 +179,49 @@ std::any ConstantExpressionEvaluator::visitComparison(
         };
     }
 
-    return visit(ctx->additive(0));
+    // Porovnávací operátory přijímají pouze celočíselné operandy.
+    if (!std::holds_alternative<long long>(*lhsResult.value) ||
+        !std::holds_alternative<long long>(*rhsResult.value)) {
+        return ConstantEvaluationResult{
+            ConstantEvaluationStatus::Error,
+            std::nullopt,
+            std::nullopt
+        };
+    }
+
+    const auto lhs = std::get<long long>(*lhsResult.value);
+    const auto rhs = std::get<long long>(*rhsResult.value);
+
+    // Druhý potomek parse tree obsahuje porovnávací token.
+    const std::string op = ctx->children[1]->getText();
+
+    bool result;
+
+    if (op == "je rovno") {
+        result = lhs == rhs;
+    } else if (op == "není rovno") {
+        result = lhs != rhs;
+    } else if (op == "je větší než") {
+        result = lhs > rhs;
+    } else if (op == "je menší než") {
+        result = lhs < rhs;
+    } else if (op == "je větší nebo rovno") {
+        result = lhs >= rhs;
+    } else if (op == "je menší nebo rovno") {
+        result = lhs <= rhs;
+    } else {
+        return ConstantEvaluationResult{
+            ConstantEvaluationStatus::Error,
+            std::nullopt,
+            std::nullopt
+        };
+    }
+
+    return ConstantEvaluationResult{
+        ConstantEvaluationStatus::Constant,
+        ConstantValue{result},
+        std::nullopt
+    };
 }
 
 std::any ConstantExpressionEvaluator::visitAdditive(

@@ -7,7 +7,7 @@
 #include "JazykLexer.h"
 #include "JazykParser.h"
 #include "semantic/SemanticAnalyzer.h"
-
+#include "codegen/CodeGenerator.h"
 
 class ErrorListener final : public antlr4::BaseErrorListener {
 public:
@@ -109,6 +109,13 @@ return 0;
             << " syntaktickych chyb.\n";
 
         return 1;
+    }
+
+    codegen::CodeGenerator generator;
+    generator.generate(tree);
+
+    for (const auto& instruction : generator.instructions()) {
+        std::cout << codegen::toString(instruction) << '\n';
     }
 
     std::cout

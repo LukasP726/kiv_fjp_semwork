@@ -59,6 +59,14 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitProcedureDeclaration(JazykParser::ProcedureDeclarationContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitProcedureCall(JazykParser::ProcedureCallContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitExpression(JazykParser::ExpressionContext *ctx) override {
     return visitChildren(ctx);
   }

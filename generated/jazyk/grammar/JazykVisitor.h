@@ -41,6 +41,10 @@ public:
 
     virtual std::any visitWriteStatement(JazykParser::WriteStatementContext *context) = 0;
 
+    virtual std::any visitProcedureDeclaration(JazykParser::ProcedureDeclarationContext *context) = 0;
+
+    virtual std::any visitProcedureCall(JazykParser::ProcedureCallContext *context) = 0;
+
     virtual std::any visitExpression(JazykParser::ExpressionContext *context) = 0;
 
     virtual std::any visitLogicalOr(JazykParser::LogicalOrContext *context) = 0;

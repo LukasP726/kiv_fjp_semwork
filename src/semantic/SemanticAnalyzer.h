@@ -92,6 +92,14 @@ public:
         JazykParser::PrimaryContext* ctx
     ) override;
 
+    std::any visitProcedureDeclaration(
+        JazykParser::ProcedureDeclarationContext* ctx
+    ) override;
+    
+    std::any visitProcedureCall(
+        JazykParser::ProcedureCallContext* ctx
+    ) override;
+
 private:
     SymbolTable symbols_;
     std::vector<SemanticError> errors_;
@@ -112,6 +120,10 @@ private:
     void analyzeStatementList(
         JazykParser::StatementListContext* ctx,
         ScopeKind scopeKind
+    );
+
+    void registerProcedures(
+        JazykParser::ProgramContext* ctx
     );
 
     static bool isInteger(Type type);

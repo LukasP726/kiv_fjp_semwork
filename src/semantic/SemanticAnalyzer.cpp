@@ -67,8 +67,87 @@ Type SemanticAnalyzer::typeFromContext(
 std::any SemanticAnalyzer::visitProgram(
     JazykParser::ProgramContext* ctx
 ) {
+    // Registrace všech procedur umožní dopředné i rekurzivní volání.
+    registerProcedures(ctx);
+
+    // Nejprve analyzujeme hlavní program a deklarujeme globální symboly.
     for (auto* statement : ctx->statement()) {
         visit(statement);
+    }
+
+    // Potom analyzujeme těla procedur, která již vidí globální symboly.
+    for (auto* procedure : ctx->procedureDeclaration()) {
+        visit(procedure);
+    }
+
+    return {};
+}
+
+void SemanticAnalyzer::registerProcedures(
+    JazykParser::ProgramContext* ctx
+) {
+    for (auto* procedure : ctx->procedureDeclaration()) {
+        const std::string name =
+            procedure->IDENTIFIER()->getText();
+
+        Symbol symbol{
+            name,
+            SymbolKind::Procedure,
+            Type::Void,
+            symbols_.currentScopeId(),
+            {
+                procedure->getStart()->getLine(),
+                procedure->getStart()->getCharPositionInLine() + 1
+            },
+            std::nullopt
+        };
+
+        if (!symbols_.declare(std::move(symbol))) {
+            reportError(
+                procedure,
+                "Identifikator '" + name +
+                "' je v tomto rozsahu jiz deklarovan."
+            );
+        }
+    }
+}
+
+std::any SemanticAnalyzer::visitProcedureDeclaration(
+    JazykParser::ProcedureDeclarationContext* ctx
+) {
+    symbols_.enterScope(ScopeKind::Procedure);
+
+    for (auto* statement : ctx->statementList()->statement()) {
+        visit(statement);
+    }
+
+    symbols_.leaveScope();
+
+    return {};
+}
+
+std::any SemanticAnalyzer::visitProcedureCall(
+    JazykParser::ProcedureCallContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    const Symbol* symbol = symbols_.lookup(name);
+
+    if (symbol == nullptr) {
+        reportError(
+            ctx,
+            "Procedura '" + name + "' nebyla deklarovana."
+        );
+
+        return {};
+    }
+
+    if (symbol->kind != SymbolKind::Procedure) {
+        reportError(
+            ctx,
+            "Identifikator '" + name +
+            "' neni procedura."
+        );
     }
 
     return {};
@@ -221,6 +300,18 @@ std::any SemanticAnalyzer::visitAssignment(
     const Symbol* symbol = symbols_.lookup(name);
 
     if (symbol == nullptr) {
+
+        if (symbol->kind == SymbolKind::Procedure) {
+            reportError(
+                ctx,
+                "Do procedury '" + name +
+                "' nelze priradit hodnotu."
+            );
+        
+            expressionType(ctx->expression());
+            return {};
+        }
+
         reportError(
             ctx,
             "Identifikator '" + name + "' nebyl deklarovan."
@@ -317,7 +408,13 @@ std::any SemanticAnalyzer::visitReadStatement(
             ctx,
             "Identifikator '" + name + "' nebyl deklarovan."
         );
-    } else if (symbol->kind == SymbolKind::Constant) {
+    }else if (symbol->kind == SymbolKind::Procedure) {
+        reportError(
+            ctx,
+            "Do procedury '" + name +
+            "' nelze nacitat hodnotu."
+        );
+    }else if (symbol->kind == SymbolKind::Constant) {
         reportError(
             ctx,
             "Do konstanty '" + name +
@@ -594,10 +691,20 @@ std::any SemanticAnalyzer::visitPrimary(
                 ctx,
                 "Identifikator '" + name + "' nebyl deklarovan."
             );
-
+        
             return Type::Error;
         }
-
+        
+        if (symbol->kind == SymbolKind::Procedure) {
+            reportError(
+                ctx,
+                "Proceduru '" + name +
+                "' nelze pouzit jako vyraz."
+            );
+        
+            return Type::Error;
+        }
+        
         return symbol->type;
     }
 

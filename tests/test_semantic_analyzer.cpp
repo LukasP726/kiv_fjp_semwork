@@ -295,6 +295,264 @@ int main() {
         1
     );
 
+    // --------------------------------------------------------
+    // Porovnávací operace
+    // --------------------------------------------------------
+
+    test(
+        "Equality comparison",
+        "logická proměnná x je 10 je rovno 10\n",
+        true,
+        0
+    );
+
+    test(
+        "Inequality comparison",
+        "logická proměnná x je 10 není rovno 5\n",
+        true,
+        0
+    );
+
+    test(
+        "Greater than comparison",
+        "logická proměnná x je 10 je větší než 5\n",
+        true,
+        0
+    );
+
+    test(
+        "Less than comparison",
+        "logická proměnná x je 5 je menší než 10\n",
+        true,
+        0
+    );
+
+    test(
+        "Greater than or equal comparison",
+        "logická proměnná x je 10 je větší nebo rovno 10\n",
+        true,
+        0
+    );
+
+    test(
+        "Less than or equal comparison",
+        "logická proměnná x je 10 je menší nebo rovno 10\n",
+        true,
+        0
+    );
+
+    test(
+        "Comparison with boolean operands",
+        "logická proměnná x je pravda je rovno nepravda\n",
+        false,
+        1
+    );
+
+    test(
+        "Comparison with mixed operand types",
+        "logická proměnná x je pravda je větší než 10\n",
+        false,
+        1
+    );
+
+    test(
+        "Comparison result assigned to integer",
+        "celočíselná proměnná x je 10 je větší než 5\n",
+        false,
+        1
+    );
+
+    test(
+        "Comparison used as condition",
+        "pokud 10 je větší než 5 pak\n"
+        "    vypiš 10\n"
+        "konec\n",
+        true,
+        0
+    );
+
+    // --------------------------------------------------------
+    // Logické operátory – priorita a typová kontrola
+    // --------------------------------------------------------
+
+    test(
+        "Logical AND precedence over OR",
+        "logická proměnná x je pravda nebo nepravda a pravda\n",
+        true,
+        0
+    );
+
+    test(
+        "Logical OR with integer operand",
+        "logická proměnná x je pravda nebo 10\n",
+        false,
+        1
+    );
+
+    test(
+        "Logical AND with integer operand",
+        "logická proměnná x je pravda a 10\n",
+        false,
+        1
+    );
+
+    test(
+        "Logical operators with comparison",
+        "logická proměnná x je 10 je větší než 5 a 20 je menší než 30\n",
+        true,
+        0
+    );
+
+    test(
+        "Mixed logical operators and comparison",
+        "logická proměnná x je "
+        "10 je větší než 5 nebo 20 je menší než 30 a ne nepravda\n",
+        true,
+        0
+    );
+
+    // --------------------------------------------------------
+    // Procedury
+    // --------------------------------------------------------
+
+    test(
+        "Simple procedure declaration and call",
+        "procedura pozdrav\n"
+        "    vypiš 42\n"
+        "konec\n"
+        "zavolej pozdrav\n",
+        true,
+        0
+    );
+
+    test(
+        "Call procedure declared later",
+        "procedura prvni\n"
+        "    zavolej druha\n"
+        "konec\n"
+        "procedura druha\n"
+        "    vypiš 42\n"
+        "konec\n"
+        "zavolej prvni\n",
+        true,
+        0
+    );
+
+    test(
+        "Recursive procedure call",
+        "procedura rekurze\n"
+        "    zavolej rekurze\n"
+        "konec\n"
+        "zavolej rekurze\n",
+        true,
+        0
+    );
+
+    test(
+        "Mutual recursive procedure calls",
+        "procedura prvni\n"
+        "    zavolej druha\n"
+        "konec\n"
+        "procedura druha\n"
+        "    zavolej prvni\n"
+        "konec\n"
+        "zavolej prvni\n",
+        true,
+        0
+    );
+
+    test(
+        "Undeclared procedure",
+        "zavolej neexistujici\n",
+        false,
+        1
+    );
+
+    test(
+        "Duplicate procedure declaration",
+        "procedura test\n"
+        "    vypiš 1\n"
+        "konec\n"
+        "procedura test\n"
+        "    vypiš 2\n"
+        "konec\n",
+        false,
+        1
+    );
+
+    test(
+        "Call variable as procedure",
+        "celočíselná proměnná test je 10\n"
+        "zavolej test\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure accesses global variable",
+        "procedura vypis\n"
+        "    vypiš pocet\n"
+        "konec\n"
+        "celočíselná proměnná pocet je 42\n"
+        "zavolej vypis\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure local variable",
+        "procedura test\n"
+        "    celočíselná proměnná x je 10\n"
+        "    vypiš x\n"
+        "konec\n"
+        "zavolej test\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure local variable scope leakage",
+        "procedura test\n"
+        "    celočíselná proměnná x je 10\n"
+        "konec\n"
+        "vypiš x\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure local variable shadowing",
+        "procedura test\n"
+        "    celočíselná proměnná x je 20\n"
+        "    vypiš x\n"
+        "konec\n"
+        "celočíselná proměnná x je 10\n"
+        "zavolej test\n"
+        "vypiš x\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure used as expression",
+        "procedura test\n"
+        "    vypiš 1\n"
+        "konec\n"
+        "celočíselná proměnná x je test\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure used as assignment target",
+        "procedura test\n"
+        "    vypiš 1\n"
+        "konec\n"
+        "test je 10\n",
+        false,
+        1
+    );
+
 
     std::cout
         << "\nVýsledky: "

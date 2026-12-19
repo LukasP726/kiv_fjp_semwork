@@ -12,22 +12,22 @@
 class  JazykParser : public antlr4::Parser {
 public:
   enum {
-    CELOCISSELNA = 1, LOGICKA = 2, PROMENNA = 3, KONSTANTA = 4, POKUD = 5, 
-    PAK = 6, JINAK = 7, DOKUD = 8, DELEJ = 9, KONEC = 10, PRECTI = 11, VYPIS = 12, 
-    PRAVDA = 13, NEPRAVDA = 14, JE_VETSI_NEBO_ROVNO = 15, JE_MENSI_NEBO_ROVNO = 16, 
-    JE_VETSI_NEZ = 17, JE_MENSI_NEZ = 18, JE_ROVNO = 19, NENI_ROVNO = 20, 
-    PLUS = 21, MINUS = 22, KRAT = 23, DELENO = 24, NEBO = 25, NE = 26, A = 27, 
-    JE = 28, LPAREN = 29, RPAREN = 30, SEMICOLON = 31, INTEGER = 32, IDENTIFIER = 33, 
-    COMMENT = 34, NEWLINE = 35, WS = 36
+    PROCEDURA = 1, ZAVOLEJ = 2, CELOCISSELNA = 3, LOGICKA = 4, PROMENNA = 5, 
+    KONSTANTA = 6, POKUD = 7, PAK = 8, JINAK = 9, DOKUD = 10, DELEJ = 11, 
+    KONEC = 12, PRECTI = 13, VYPIS = 14, PRAVDA = 15, NEPRAVDA = 16, JE_VETSI_NEBO_ROVNO = 17, 
+    JE_MENSI_NEBO_ROVNO = 18, JE_VETSI_NEZ = 19, JE_MENSI_NEZ = 20, JE_ROVNO = 21, 
+    NENI_ROVNO = 22, PLUS = 23, MINUS = 24, KRAT = 25, DELENO = 26, NEBO = 27, 
+    NE = 28, A = 29, JE = 30, LPAREN = 31, RPAREN = 32, SEMICOLON = 33, 
+    INTEGER = 34, IDENTIFIER = 35, COMMENT = 36, NEWLINE = 37, WS = 38
   };
 
   enum {
     RuleProgram = 0, RuleStatement = 1, RuleVariableDeclaration = 2, RuleConstantDeclaration = 3, 
     RuleType = 4, RuleAssignment = 5, RuleIfStatement = 6, RuleWhileStatement = 7, 
     RuleStatementList = 8, RuleReadStatement = 9, RuleWriteStatement = 10, 
-    RuleExpression = 11, RuleLogicalOr = 12, RuleLogicalAnd = 13, RuleComparison = 14, 
-    RuleAdditive = 15, RuleMultiplicative = 16, RuleUnary = 17, RulePrimary = 18, 
-    RuleSeparators = 19
+    RuleProcedureDeclaration = 11, RuleProcedureCall = 12, RuleExpression = 13, 
+    RuleLogicalOr = 14, RuleLogicalAnd = 15, RuleComparison = 16, RuleAdditive = 17, 
+    RuleMultiplicative = 18, RuleUnary = 19, RulePrimary = 20, RuleSeparators = 21
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -58,6 +58,8 @@ public:
   class StatementListContext;
   class ReadStatementContext;
   class WriteStatementContext;
+  class ProcedureDeclarationContext;
+  class ProcedureCallContext;
   class ExpressionContext;
   class LogicalOrContext;
   class LogicalAndContext;
@@ -75,6 +77,8 @@ public:
     antlr4::tree::TerminalNode *EOF();
     std::vector<SeparatorsContext *> separators();
     SeparatorsContext* separators(size_t i);
+    std::vector<ProcedureDeclarationContext *> procedureDeclaration();
+    ProcedureDeclarationContext* procedureDeclaration(size_t i);
     std::vector<StatementContext *> statement();
     StatementContext* statement(size_t i);
 
@@ -96,6 +100,7 @@ public:
     WhileStatementContext *whileStatement();
     ReadStatementContext *readStatement();
     WriteStatementContext *writeStatement();
+    ProcedureCallContext *procedureCall();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
@@ -250,6 +255,38 @@ public:
   };
 
   WriteStatementContext* writeStatement();
+
+  class  ProcedureDeclarationContext : public antlr4::ParserRuleContext {
+  public:
+    ProcedureDeclarationContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *PROCEDURA();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    StatementListContext *statementList();
+    antlr4::tree::TerminalNode *KONEC();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ProcedureDeclarationContext* procedureDeclaration();
+
+  class  ProcedureCallContext : public antlr4::ParserRuleContext {
+  public:
+    ProcedureCallContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *ZAVOLEJ();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ProcedureCallContext* procedureCall();
 
   class  ExpressionContext : public antlr4::ParserRuleContext {
   public:

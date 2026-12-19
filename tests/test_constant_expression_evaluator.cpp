@@ -285,7 +285,7 @@ int main() {
         ConstantEvaluationStatus::NotConstant
     );
 
-        // --------------------------------------------------------
+    // --------------------------------------------------------
     // Aritmetické operace
     // --------------------------------------------------------
 
@@ -445,6 +445,45 @@ int main() {
         "Division by zero with variable",
         "promenna děleno 0",
         ConstantEvaluationStatus::Error
+    );
+
+    // --------------------------------------------------------
+    // Porovnávání výrazů a konstant
+    // --------------------------------------------------------
+
+    test(
+        "Comparison with arithmetic expressions",
+        "2 plus 3 je rovno 10 děleno 2",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{true}
+    );
+
+    test(
+        "Comparison with constant identifier",
+        "hodnota je větší než 10",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{true}
+    );
+
+    test(
+        "Comparison with negative operands",
+        "mínus 10 je menší než mínus 5",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{true}
+    );
+
+    test(
+        "Comparison with minimum integer",
+        "min_hodnota je menší než max_hodnota",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{true}
+    );
+
+    test(
+        "Comparison with maximum integer",
+        "max_hodnota je větší než min_hodnota",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{true}
     );
 
     std::cout

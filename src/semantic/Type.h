@@ -5,18 +5,21 @@ namespace semantic {
 enum class Type {
     Integer,
     Boolean,
+    Void,
     Error
 };
 
 enum class SymbolKind {
     Variable,
-    Constant
+    Constant,
+    Procedure
 };
 
 enum class ScopeKind {
     Global,
     IfBlock,
-    WhileBlock
+    WhileBlock,
+    Procedure
 };
 
 } // namespace semantic

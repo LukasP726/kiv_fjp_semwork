@@ -5,7 +5,10 @@ grammar Jazyk;
 // ============================================================
 
 program
-    : separators* (statement separators*)* EOF
+    : separators*
+      (procedureDeclaration separators*)*
+      (statement separators*)*
+      EOF
     ;
 
 statement
@@ -16,6 +19,7 @@ statement
     | whileStatement
     | readStatement
     | writeStatement
+    | procedureCall
     ;
 
 variableDeclaration
@@ -58,6 +62,14 @@ readStatement
 
 writeStatement
     : VYPIS expression
+    ;
+
+procedureDeclaration
+    : PROCEDURA IDENTIFIER separators* statementList KONEC
+    ;
+
+procedureCall
+    : ZAVOLEJ IDENTIFIER
     ;
 
 // -------------------- Expressions ---------------------------
@@ -120,6 +132,9 @@ separators
 // ============================================================
 
 // Keywords
+PROCEDURA : 'procedura';
+ZAVOLEJ   : 'zavolej';
+
 CELOCISSELNA : 'celočíselná';
 LOGICKA      : 'logická';
 PROMENNA     : 'proměnná';

@@ -54,92 +54,104 @@ void jazykParserInitialize() {
     std::vector<std::string>{
       "program", "statement", "variableDeclaration", "constantDeclaration", 
       "type", "assignment", "ifStatement", "whileStatement", "statementList", 
-      "readStatement", "writeStatement", "expression", "logicalOr", "logicalAnd", 
-      "comparison", "additive", "multiplicative", "unary", "primary", "separators"
+      "readStatement", "writeStatement", "procedureDeclaration", "procedureCall", 
+      "expression", "logicalOr", "logicalAnd", "comparison", "additive", 
+      "multiplicative", "unary", "primary", "separators"
     },
     std::vector<std::string>{
-      "", "'celo\\u010D\\u00EDseln\\u00E1'", "'logick\\u00E1'", "'prom\\u011Bnn\\u00E1'", 
-      "'konstanta'", "'pokud'", "'pak'", "'jinak'", "'dokud'", "'d\\u011Blej'", 
-      "'konec'", "'p\\u0159e\\u010Dti'", "'vypi\\u0161'", "'pravda'", "'nepravda'", 
-      "'je v\\u011Bt\\u0161\\u00ED nebo rovno'", "'je men\\u0161\\u00ED nebo rovno'", 
-      "'je v\\u011Bt\\u0161\\u00ED ne\\u017E'", "'je men\\u0161\\u00ED ne\\u017E'", 
-      "'je rovno'", "'nen\\u00ED rovno'", "'plus'", "'m\\u00EDnus'", "'kr\\u00E1t'", 
-      "'d\\u011Bleno'", "'nebo'", "'ne'", "'a'", "'je'", "'('", "')'", "';'"
+      "", "'procedura'", "'zavolej'", "'celo\\u010D\\u00EDseln\\u00E1'", 
+      "'logick\\u00E1'", "'prom\\u011Bnn\\u00E1'", "'konstanta'", "'pokud'", 
+      "'pak'", "'jinak'", "'dokud'", "'d\\u011Blej'", "'konec'", "'p\\u0159e\\u010Dti'", 
+      "'vypi\\u0161'", "'pravda'", "'nepravda'", "'je v\\u011Bt\\u0161\\u00ED nebo rovno'", 
+      "'je men\\u0161\\u00ED nebo rovno'", "'je v\\u011Bt\\u0161\\u00ED ne\\u017E'", 
+      "'je men\\u0161\\u00ED ne\\u017E'", "'je rovno'", "'nen\\u00ED rovno'", 
+      "'plus'", "'m\\u00EDnus'", "'kr\\u00E1t'", "'d\\u011Bleno'", "'nebo'", 
+      "'ne'", "'a'", "'je'", "'('", "')'", "';'"
     },
     std::vector<std::string>{
-      "", "CELOCISSELNA", "LOGICKA", "PROMENNA", "KONSTANTA", "POKUD", "PAK", 
-      "JINAK", "DOKUD", "DELEJ", "KONEC", "PRECTI", "VYPIS", "PRAVDA", "NEPRAVDA", 
-      "JE_VETSI_NEBO_ROVNO", "JE_MENSI_NEBO_ROVNO", "JE_VETSI_NEZ", "JE_MENSI_NEZ", 
-      "JE_ROVNO", "NENI_ROVNO", "PLUS", "MINUS", "KRAT", "DELENO", "NEBO", 
-      "NE", "A", "JE", "LPAREN", "RPAREN", "SEMICOLON", "INTEGER", "IDENTIFIER", 
-      "COMMENT", "NEWLINE", "WS"
+      "", "PROCEDURA", "ZAVOLEJ", "CELOCISSELNA", "LOGICKA", "PROMENNA", 
+      "KONSTANTA", "POKUD", "PAK", "JINAK", "DOKUD", "DELEJ", "KONEC", "PRECTI", 
+      "VYPIS", "PRAVDA", "NEPRAVDA", "JE_VETSI_NEBO_ROVNO", "JE_MENSI_NEBO_ROVNO", 
+      "JE_VETSI_NEZ", "JE_MENSI_NEZ", "JE_ROVNO", "NENI_ROVNO", "PLUS", 
+      "MINUS", "KRAT", "DELENO", "NEBO", "NE", "A", "JE", "LPAREN", "RPAREN", 
+      "SEMICOLON", "INTEGER", "IDENTIFIER", "COMMENT", "NEWLINE", "WS"
     }
   );
   static const int32_t serializedATNSegment[] = {
-  	4,1,36,201,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
+  	4,1,38,232,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,6,2,
   	7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,2,14,7,
-  	14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,1,0,5,0,42,8,0,10,
-  	0,12,0,45,9,0,1,0,1,0,5,0,49,8,0,10,0,12,0,52,9,0,5,0,54,8,0,10,0,12,
-  	0,57,9,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,68,8,1,1,2,1,2,1,2,1,
-  	2,1,2,1,2,1,3,1,3,1,3,1,3,1,3,1,3,1,4,1,4,1,5,1,5,1,5,1,5,1,6,1,6,1,6,
-  	1,6,5,6,92,8,6,10,6,12,6,95,9,6,1,6,1,6,1,6,5,6,100,8,6,10,6,12,6,103,
-  	9,6,1,6,3,6,106,8,6,1,6,1,6,1,7,1,7,1,7,1,7,5,7,114,8,7,10,7,12,7,117,
-  	9,7,1,7,1,7,1,7,1,8,1,8,5,8,124,8,8,10,8,12,8,127,9,8,5,8,129,8,8,10,
-  	8,12,8,132,9,8,1,9,1,9,1,9,1,10,1,10,1,10,1,11,1,11,1,12,1,12,1,12,5,
-  	12,145,8,12,10,12,12,12,148,9,12,1,13,1,13,1,13,5,13,153,8,13,10,13,12,
-  	13,156,9,13,1,14,1,14,1,14,3,14,161,8,14,1,15,1,15,1,15,5,15,166,8,15,
-  	10,15,12,15,169,9,15,1,16,1,16,1,16,5,16,174,8,16,10,16,12,16,177,9,16,
-  	1,17,1,17,1,17,1,17,1,17,3,17,184,8,17,1,18,1,18,1,18,1,18,1,18,1,18,
-  	1,18,1,18,3,18,194,8,18,1,19,4,19,197,8,19,11,19,12,19,198,1,19,0,0,20,
-  	0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,0,5,1,0,1,2,1,
-  	0,15,20,1,0,21,22,1,0,23,24,2,0,31,31,35,35,207,0,43,1,0,0,0,2,67,1,0,
-  	0,0,4,69,1,0,0,0,6,75,1,0,0,0,8,81,1,0,0,0,10,83,1,0,0,0,12,87,1,0,0,
-  	0,14,109,1,0,0,0,16,130,1,0,0,0,18,133,1,0,0,0,20,136,1,0,0,0,22,139,
-  	1,0,0,0,24,141,1,0,0,0,26,149,1,0,0,0,28,157,1,0,0,0,30,162,1,0,0,0,32,
-  	170,1,0,0,0,34,183,1,0,0,0,36,193,1,0,0,0,38,196,1,0,0,0,40,42,3,38,19,
-  	0,41,40,1,0,0,0,42,45,1,0,0,0,43,41,1,0,0,0,43,44,1,0,0,0,44,55,1,0,0,
-  	0,45,43,1,0,0,0,46,50,3,2,1,0,47,49,3,38,19,0,48,47,1,0,0,0,49,52,1,0,
-  	0,0,50,48,1,0,0,0,50,51,1,0,0,0,51,54,1,0,0,0,52,50,1,0,0,0,53,46,1,0,
-  	0,0,54,57,1,0,0,0,55,53,1,0,0,0,55,56,1,0,0,0,56,58,1,0,0,0,57,55,1,0,
-  	0,0,58,59,5,0,0,1,59,1,1,0,0,0,60,68,3,4,2,0,61,68,3,6,3,0,62,68,3,10,
-  	5,0,63,68,3,12,6,0,64,68,3,14,7,0,65,68,3,18,9,0,66,68,3,20,10,0,67,60,
-  	1,0,0,0,67,61,1,0,0,0,67,62,1,0,0,0,67,63,1,0,0,0,67,64,1,0,0,0,67,65,
-  	1,0,0,0,67,66,1,0,0,0,68,3,1,0,0,0,69,70,3,8,4,0,70,71,5,3,0,0,71,72,
-  	5,33,0,0,72,73,5,28,0,0,73,74,3,22,11,0,74,5,1,0,0,0,75,76,3,8,4,0,76,
-  	77,5,4,0,0,77,78,5,33,0,0,78,79,5,28,0,0,79,80,3,22,11,0,80,7,1,0,0,0,
-  	81,82,7,0,0,0,82,9,1,0,0,0,83,84,5,33,0,0,84,85,5,28,0,0,85,86,3,22,11,
-  	0,86,11,1,0,0,0,87,88,5,5,0,0,88,89,3,22,11,0,89,93,5,6,0,0,90,92,3,38,
-  	19,0,91,90,1,0,0,0,92,95,1,0,0,0,93,91,1,0,0,0,93,94,1,0,0,0,94,96,1,
-  	0,0,0,95,93,1,0,0,0,96,105,3,16,8,0,97,101,5,7,0,0,98,100,3,38,19,0,99,
-  	98,1,0,0,0,100,103,1,0,0,0,101,99,1,0,0,0,101,102,1,0,0,0,102,104,1,0,
-  	0,0,103,101,1,0,0,0,104,106,3,16,8,0,105,97,1,0,0,0,105,106,1,0,0,0,106,
-  	107,1,0,0,0,107,108,5,10,0,0,108,13,1,0,0,0,109,110,5,8,0,0,110,111,3,
-  	22,11,0,111,115,5,9,0,0,112,114,3,38,19,0,113,112,1,0,0,0,114,117,1,0,
-  	0,0,115,113,1,0,0,0,115,116,1,0,0,0,116,118,1,0,0,0,117,115,1,0,0,0,118,
-  	119,3,16,8,0,119,120,5,10,0,0,120,15,1,0,0,0,121,125,3,2,1,0,122,124,
-  	3,38,19,0,123,122,1,0,0,0,124,127,1,0,0,0,125,123,1,0,0,0,125,126,1,0,
-  	0,0,126,129,1,0,0,0,127,125,1,0,0,0,128,121,1,0,0,0,129,132,1,0,0,0,130,
-  	128,1,0,0,0,130,131,1,0,0,0,131,17,1,0,0,0,132,130,1,0,0,0,133,134,5,
-  	11,0,0,134,135,5,33,0,0,135,19,1,0,0,0,136,137,5,12,0,0,137,138,3,22,
-  	11,0,138,21,1,0,0,0,139,140,3,24,12,0,140,23,1,0,0,0,141,146,3,26,13,
-  	0,142,143,5,25,0,0,143,145,3,26,13,0,144,142,1,0,0,0,145,148,1,0,0,0,
-  	146,144,1,0,0,0,146,147,1,0,0,0,147,25,1,0,0,0,148,146,1,0,0,0,149,154,
-  	3,28,14,0,150,151,5,27,0,0,151,153,3,28,14,0,152,150,1,0,0,0,153,156,
-  	1,0,0,0,154,152,1,0,0,0,154,155,1,0,0,0,155,27,1,0,0,0,156,154,1,0,0,
-  	0,157,160,3,30,15,0,158,159,7,1,0,0,159,161,3,30,15,0,160,158,1,0,0,0,
-  	160,161,1,0,0,0,161,29,1,0,0,0,162,167,3,32,16,0,163,164,7,2,0,0,164,
-  	166,3,32,16,0,165,163,1,0,0,0,166,169,1,0,0,0,167,165,1,0,0,0,167,168,
-  	1,0,0,0,168,31,1,0,0,0,169,167,1,0,0,0,170,175,3,34,17,0,171,172,7,3,
-  	0,0,172,174,3,34,17,0,173,171,1,0,0,0,174,177,1,0,0,0,175,173,1,0,0,0,
-  	175,176,1,0,0,0,176,33,1,0,0,0,177,175,1,0,0,0,178,179,5,26,0,0,179,184,
-  	3,34,17,0,180,181,5,22,0,0,181,184,3,34,17,0,182,184,3,36,18,0,183,178,
-  	1,0,0,0,183,180,1,0,0,0,183,182,1,0,0,0,184,35,1,0,0,0,185,194,5,32,0,
-  	0,186,194,5,13,0,0,187,194,5,14,0,0,188,194,5,33,0,0,189,190,5,29,0,0,
-  	190,191,3,22,11,0,191,192,5,30,0,0,192,194,1,0,0,0,193,185,1,0,0,0,193,
-  	186,1,0,0,0,193,187,1,0,0,0,193,188,1,0,0,0,193,189,1,0,0,0,194,37,1,
-  	0,0,0,195,197,7,4,0,0,196,195,1,0,0,0,197,198,1,0,0,0,198,196,1,0,0,0,
-  	198,199,1,0,0,0,199,39,1,0,0,0,18,43,50,55,67,93,101,105,115,125,130,
-  	146,154,160,167,175,183,193,198
+  	14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,7,20,2,21,7,
+  	21,1,0,5,0,46,8,0,10,0,12,0,49,9,0,1,0,1,0,5,0,53,8,0,10,0,12,0,56,9,
+  	0,5,0,58,8,0,10,0,12,0,61,9,0,1,0,1,0,5,0,65,8,0,10,0,12,0,68,9,0,5,0,
+  	70,8,0,10,0,12,0,73,9,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,85,
+  	8,1,1,2,1,2,1,2,1,2,1,2,1,2,1,3,1,3,1,3,1,3,1,3,1,3,1,4,1,4,1,5,1,5,1,
+  	5,1,5,1,6,1,6,1,6,1,6,5,6,109,8,6,10,6,12,6,112,9,6,1,6,1,6,1,6,5,6,117,
+  	8,6,10,6,12,6,120,9,6,1,6,3,6,123,8,6,1,6,1,6,1,7,1,7,1,7,1,7,5,7,131,
+  	8,7,10,7,12,7,134,9,7,1,7,1,7,1,7,1,8,1,8,5,8,141,8,8,10,8,12,8,144,9,
+  	8,5,8,146,8,8,10,8,12,8,149,9,8,1,9,1,9,1,9,1,10,1,10,1,10,1,11,1,11,
+  	1,11,5,11,160,8,11,10,11,12,11,163,9,11,1,11,1,11,1,11,1,12,1,12,1,12,
+  	1,13,1,13,1,14,1,14,1,14,5,14,176,8,14,10,14,12,14,179,9,14,1,15,1,15,
+  	1,15,5,15,184,8,15,10,15,12,15,187,9,15,1,16,1,16,1,16,3,16,192,8,16,
+  	1,17,1,17,1,17,5,17,197,8,17,10,17,12,17,200,9,17,1,18,1,18,1,18,5,18,
+  	205,8,18,10,18,12,18,208,9,18,1,19,1,19,1,19,1,19,1,19,3,19,215,8,19,
+  	1,20,1,20,1,20,1,20,1,20,1,20,1,20,1,20,3,20,225,8,20,1,21,4,21,228,8,
+  	21,11,21,12,21,229,1,21,0,0,22,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,
+  	30,32,34,36,38,40,42,0,5,1,0,3,4,1,0,17,22,1,0,23,24,1,0,25,26,2,0,33,
+  	33,37,37,240,0,47,1,0,0,0,2,84,1,0,0,0,4,86,1,0,0,0,6,92,1,0,0,0,8,98,
+  	1,0,0,0,10,100,1,0,0,0,12,104,1,0,0,0,14,126,1,0,0,0,16,147,1,0,0,0,18,
+  	150,1,0,0,0,20,153,1,0,0,0,22,156,1,0,0,0,24,167,1,0,0,0,26,170,1,0,0,
+  	0,28,172,1,0,0,0,30,180,1,0,0,0,32,188,1,0,0,0,34,193,1,0,0,0,36,201,
+  	1,0,0,0,38,214,1,0,0,0,40,224,1,0,0,0,42,227,1,0,0,0,44,46,3,42,21,0,
+  	45,44,1,0,0,0,46,49,1,0,0,0,47,45,1,0,0,0,47,48,1,0,0,0,48,59,1,0,0,0,
+  	49,47,1,0,0,0,50,54,3,22,11,0,51,53,3,42,21,0,52,51,1,0,0,0,53,56,1,0,
+  	0,0,54,52,1,0,0,0,54,55,1,0,0,0,55,58,1,0,0,0,56,54,1,0,0,0,57,50,1,0,
+  	0,0,58,61,1,0,0,0,59,57,1,0,0,0,59,60,1,0,0,0,60,71,1,0,0,0,61,59,1,0,
+  	0,0,62,66,3,2,1,0,63,65,3,42,21,0,64,63,1,0,0,0,65,68,1,0,0,0,66,64,1,
+  	0,0,0,66,67,1,0,0,0,67,70,1,0,0,0,68,66,1,0,0,0,69,62,1,0,0,0,70,73,1,
+  	0,0,0,71,69,1,0,0,0,71,72,1,0,0,0,72,74,1,0,0,0,73,71,1,0,0,0,74,75,5,
+  	0,0,1,75,1,1,0,0,0,76,85,3,4,2,0,77,85,3,6,3,0,78,85,3,10,5,0,79,85,3,
+  	12,6,0,80,85,3,14,7,0,81,85,3,18,9,0,82,85,3,20,10,0,83,85,3,24,12,0,
+  	84,76,1,0,0,0,84,77,1,0,0,0,84,78,1,0,0,0,84,79,1,0,0,0,84,80,1,0,0,0,
+  	84,81,1,0,0,0,84,82,1,0,0,0,84,83,1,0,0,0,85,3,1,0,0,0,86,87,3,8,4,0,
+  	87,88,5,5,0,0,88,89,5,35,0,0,89,90,5,30,0,0,90,91,3,26,13,0,91,5,1,0,
+  	0,0,92,93,3,8,4,0,93,94,5,6,0,0,94,95,5,35,0,0,95,96,5,30,0,0,96,97,3,
+  	26,13,0,97,7,1,0,0,0,98,99,7,0,0,0,99,9,1,0,0,0,100,101,5,35,0,0,101,
+  	102,5,30,0,0,102,103,3,26,13,0,103,11,1,0,0,0,104,105,5,7,0,0,105,106,
+  	3,26,13,0,106,110,5,8,0,0,107,109,3,42,21,0,108,107,1,0,0,0,109,112,1,
+  	0,0,0,110,108,1,0,0,0,110,111,1,0,0,0,111,113,1,0,0,0,112,110,1,0,0,0,
+  	113,122,3,16,8,0,114,118,5,9,0,0,115,117,3,42,21,0,116,115,1,0,0,0,117,
+  	120,1,0,0,0,118,116,1,0,0,0,118,119,1,0,0,0,119,121,1,0,0,0,120,118,1,
+  	0,0,0,121,123,3,16,8,0,122,114,1,0,0,0,122,123,1,0,0,0,123,124,1,0,0,
+  	0,124,125,5,12,0,0,125,13,1,0,0,0,126,127,5,10,0,0,127,128,3,26,13,0,
+  	128,132,5,11,0,0,129,131,3,42,21,0,130,129,1,0,0,0,131,134,1,0,0,0,132,
+  	130,1,0,0,0,132,133,1,0,0,0,133,135,1,0,0,0,134,132,1,0,0,0,135,136,3,
+  	16,8,0,136,137,5,12,0,0,137,15,1,0,0,0,138,142,3,2,1,0,139,141,3,42,21,
+  	0,140,139,1,0,0,0,141,144,1,0,0,0,142,140,1,0,0,0,142,143,1,0,0,0,143,
+  	146,1,0,0,0,144,142,1,0,0,0,145,138,1,0,0,0,146,149,1,0,0,0,147,145,1,
+  	0,0,0,147,148,1,0,0,0,148,17,1,0,0,0,149,147,1,0,0,0,150,151,5,13,0,0,
+  	151,152,5,35,0,0,152,19,1,0,0,0,153,154,5,14,0,0,154,155,3,26,13,0,155,
+  	21,1,0,0,0,156,157,5,1,0,0,157,161,5,35,0,0,158,160,3,42,21,0,159,158,
+  	1,0,0,0,160,163,1,0,0,0,161,159,1,0,0,0,161,162,1,0,0,0,162,164,1,0,0,
+  	0,163,161,1,0,0,0,164,165,3,16,8,0,165,166,5,12,0,0,166,23,1,0,0,0,167,
+  	168,5,2,0,0,168,169,5,35,0,0,169,25,1,0,0,0,170,171,3,28,14,0,171,27,
+  	1,0,0,0,172,177,3,30,15,0,173,174,5,27,0,0,174,176,3,30,15,0,175,173,
+  	1,0,0,0,176,179,1,0,0,0,177,175,1,0,0,0,177,178,1,0,0,0,178,29,1,0,0,
+  	0,179,177,1,0,0,0,180,185,3,32,16,0,181,182,5,29,0,0,182,184,3,32,16,
+  	0,183,181,1,0,0,0,184,187,1,0,0,0,185,183,1,0,0,0,185,186,1,0,0,0,186,
+  	31,1,0,0,0,187,185,1,0,0,0,188,191,3,34,17,0,189,190,7,1,0,0,190,192,
+  	3,34,17,0,191,189,1,0,0,0,191,192,1,0,0,0,192,33,1,0,0,0,193,198,3,36,
+  	18,0,194,195,7,2,0,0,195,197,3,36,18,0,196,194,1,0,0,0,197,200,1,0,0,
+  	0,198,196,1,0,0,0,198,199,1,0,0,0,199,35,1,0,0,0,200,198,1,0,0,0,201,
+  	206,3,38,19,0,202,203,7,3,0,0,203,205,3,38,19,0,204,202,1,0,0,0,205,208,
+  	1,0,0,0,206,204,1,0,0,0,206,207,1,0,0,0,207,37,1,0,0,0,208,206,1,0,0,
+  	0,209,210,5,28,0,0,210,215,3,38,19,0,211,212,5,24,0,0,212,215,3,38,19,
+  	0,213,215,3,40,20,0,214,209,1,0,0,0,214,211,1,0,0,0,214,213,1,0,0,0,215,
+  	39,1,0,0,0,216,225,5,34,0,0,217,225,5,15,0,0,218,225,5,16,0,0,219,225,
+  	5,35,0,0,220,221,5,31,0,0,221,222,3,26,13,0,222,223,5,32,0,0,223,225,
+  	1,0,0,0,224,216,1,0,0,0,224,217,1,0,0,0,224,218,1,0,0,0,224,219,1,0,0,
+  	0,224,220,1,0,0,0,225,41,1,0,0,0,226,228,7,4,0,0,227,226,1,0,0,0,228,
+  	229,1,0,0,0,229,227,1,0,0,0,229,230,1,0,0,0,230,43,1,0,0,0,21,47,54,59,
+  	66,71,84,110,118,122,132,142,147,161,177,185,191,198,206,214,224,229
   };
   staticData->serializedATN = antlr4::atn::SerializedATNView(serializedATNSegment, sizeof(serializedATNSegment) / sizeof(serializedATNSegment[0]));
 
@@ -206,6 +218,14 @@ JazykParser::SeparatorsContext* JazykParser::ProgramContext::separators(size_t i
   return getRuleContext<JazykParser::SeparatorsContext>(i);
 }
 
+std::vector<JazykParser::ProcedureDeclarationContext *> JazykParser::ProgramContext::procedureDeclaration() {
+  return getRuleContexts<JazykParser::ProcedureDeclarationContext>();
+}
+
+JazykParser::ProcedureDeclarationContext* JazykParser::ProgramContext::procedureDeclaration(size_t i) {
+  return getRuleContext<JazykParser::ProcedureDeclarationContext>(i);
+}
+
 std::vector<JazykParser::StatementContext *> JazykParser::ProgramContext::statement() {
   return getRuleContexts<JazykParser::StatementContext>();
 }
@@ -241,42 +261,64 @@ JazykParser::ProgramContext* JazykParser::program() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(43);
+    setState(47);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::SEMICOLON
 
     || _la == JazykParser::NEWLINE) {
-      setState(40);
+      setState(44);
       separators();
-      setState(45);
+      setState(49);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(55);
+    setState(59);
     _errHandler->sync(this);
     _la = _input->LA(1);
-    while ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 8589941030) != 0)) {
-      setState(46);
-      statement();
+    while (_la == JazykParser::PROCEDURA) {
       setState(50);
+      procedureDeclaration();
+      setState(54);
       _errHandler->sync(this);
       _la = _input->LA(1);
       while (_la == JazykParser::SEMICOLON
 
       || _la == JazykParser::NEWLINE) {
-        setState(47);
+        setState(51);
         separators();
-        setState(52);
+        setState(56);
         _errHandler->sync(this);
         _la = _input->LA(1);
       }
-      setState(57);
+      setState(61);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(58);
+    setState(71);
+    _errHandler->sync(this);
+    _la = _input->LA(1);
+    while ((((_la & ~ 0x3fULL) == 0) &&
+      ((1ULL << _la) & 34359764124) != 0)) {
+      setState(62);
+      statement();
+      setState(66);
+      _errHandler->sync(this);
+      _la = _input->LA(1);
+      while (_la == JazykParser::SEMICOLON
+
+      || _la == JazykParser::NEWLINE) {
+        setState(63);
+        separators();
+        setState(68);
+        _errHandler->sync(this);
+        _la = _input->LA(1);
+      }
+      setState(73);
+      _errHandler->sync(this);
+      _la = _input->LA(1);
+    }
+    setState(74);
     match(JazykParser::EOF);
    
   }
@@ -323,6 +365,10 @@ JazykParser::WriteStatementContext* JazykParser::StatementContext::writeStatemen
   return getRuleContext<JazykParser::WriteStatementContext>(0);
 }
 
+JazykParser::ProcedureCallContext* JazykParser::StatementContext::procedureCall() {
+  return getRuleContext<JazykParser::ProcedureCallContext>(0);
+}
+
 
 size_t JazykParser::StatementContext::getRuleIndex() const {
   return JazykParser::RuleStatement;
@@ -348,55 +394,62 @@ JazykParser::StatementContext* JazykParser::statement() {
     exitRule();
   });
   try {
-    setState(67);
+    setState(84);
     _errHandler->sync(this);
-    switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 3, _ctx)) {
+    switch (getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 5, _ctx)) {
     case 1: {
       enterOuterAlt(_localctx, 1);
-      setState(60);
+      setState(76);
       variableDeclaration();
       break;
     }
 
     case 2: {
       enterOuterAlt(_localctx, 2);
-      setState(61);
+      setState(77);
       constantDeclaration();
       break;
     }
 
     case 3: {
       enterOuterAlt(_localctx, 3);
-      setState(62);
+      setState(78);
       assignment();
       break;
     }
 
     case 4: {
       enterOuterAlt(_localctx, 4);
-      setState(63);
+      setState(79);
       ifStatement();
       break;
     }
 
     case 5: {
       enterOuterAlt(_localctx, 5);
-      setState(64);
+      setState(80);
       whileStatement();
       break;
     }
 
     case 6: {
       enterOuterAlt(_localctx, 6);
-      setState(65);
+      setState(81);
       readStatement();
       break;
     }
 
     case 7: {
       enterOuterAlt(_localctx, 7);
-      setState(66);
+      setState(82);
       writeStatement();
+      break;
+    }
+
+    case 8: {
+      enterOuterAlt(_localctx, 8);
+      setState(83);
+      procedureCall();
       break;
     }
 
@@ -466,15 +519,15 @@ JazykParser::VariableDeclarationContext* JazykParser::variableDeclaration() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(69);
+    setState(86);
     type();
-    setState(70);
+    setState(87);
     match(JazykParser::PROMENNA);
-    setState(71);
+    setState(88);
     match(JazykParser::IDENTIFIER);
-    setState(72);
+    setState(89);
     match(JazykParser::JE);
-    setState(73);
+    setState(90);
     expression();
    
   }
@@ -539,15 +592,15 @@ JazykParser::ConstantDeclarationContext* JazykParser::constantDeclaration() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(75);
+    setState(92);
     type();
-    setState(76);
+    setState(93);
     match(JazykParser::KONSTANTA);
-    setState(77);
+    setState(94);
     match(JazykParser::IDENTIFIER);
-    setState(78);
+    setState(95);
     match(JazykParser::JE);
-    setState(79);
+    setState(96);
     expression();
    
   }
@@ -601,7 +654,7 @@ JazykParser::TypeContext* JazykParser::type() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(81);
+    setState(98);
     _la = _input->LA(1);
     if (!(_la == JazykParser::CELOCISSELNA
 
@@ -667,11 +720,11 @@ JazykParser::AssignmentContext* JazykParser::assignment() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(83);
+    setState(100);
     match(JazykParser::IDENTIFIER);
-    setState(84);
+    setState(101);
     match(JazykParser::JE);
-    setState(85);
+    setState(102);
     expression();
    
   }
@@ -753,49 +806,49 @@ JazykParser::IfStatementContext* JazykParser::ifStatement() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(87);
+    setState(104);
     match(JazykParser::POKUD);
-    setState(88);
+    setState(105);
     expression();
-    setState(89);
+    setState(106);
     match(JazykParser::PAK);
-    setState(93);
+    setState(110);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::SEMICOLON
 
     || _la == JazykParser::NEWLINE) {
-      setState(90);
+      setState(107);
       separators();
-      setState(95);
+      setState(112);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(96);
+    setState(113);
     statementList();
-    setState(105);
+    setState(122);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if (_la == JazykParser::JINAK) {
-      setState(97);
+      setState(114);
       match(JazykParser::JINAK);
-      setState(101);
+      setState(118);
       _errHandler->sync(this);
       _la = _input->LA(1);
       while (_la == JazykParser::SEMICOLON
 
       || _la == JazykParser::NEWLINE) {
-        setState(98);
+        setState(115);
         separators();
-        setState(103);
+        setState(120);
         _errHandler->sync(this);
         _la = _input->LA(1);
       }
-      setState(104);
+      setState(121);
       statementList();
     }
-    setState(107);
+    setState(124);
     match(JazykParser::KONEC);
    
   }
@@ -869,27 +922,27 @@ JazykParser::WhileStatementContext* JazykParser::whileStatement() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(109);
+    setState(126);
     match(JazykParser::DOKUD);
-    setState(110);
+    setState(127);
     expression();
-    setState(111);
+    setState(128);
     match(JazykParser::DELEJ);
-    setState(115);
+    setState(132);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::SEMICOLON
 
     || _la == JazykParser::NEWLINE) {
-      setState(112);
+      setState(129);
       separators();
-      setState(117);
+      setState(134);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
-    setState(118);
+    setState(135);
     statementList();
-    setState(119);
+    setState(136);
     match(JazykParser::KONEC);
    
   }
@@ -951,26 +1004,26 @@ JazykParser::StatementListContext* JazykParser::statementList() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(130);
+    setState(147);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 8589941030) != 0)) {
-      setState(121);
+      ((1ULL << _la) & 34359764124) != 0)) {
+      setState(138);
       statement();
-      setState(125);
+      setState(142);
       _errHandler->sync(this);
       _la = _input->LA(1);
       while (_la == JazykParser::SEMICOLON
 
       || _la == JazykParser::NEWLINE) {
-        setState(122);
+        setState(139);
         separators();
-        setState(127);
+        setState(144);
         _errHandler->sync(this);
         _la = _input->LA(1);
       }
-      setState(132);
+      setState(149);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1025,9 +1078,9 @@ JazykParser::ReadStatementContext* JazykParser::readStatement() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(133);
+    setState(150);
     match(JazykParser::PRECTI);
-    setState(134);
+    setState(151);
     match(JazykParser::IDENTIFIER);
    
   }
@@ -1080,10 +1133,153 @@ JazykParser::WriteStatementContext* JazykParser::writeStatement() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(136);
+    setState(153);
     match(JazykParser::VYPIS);
-    setState(137);
+    setState(154);
     expression();
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- ProcedureDeclarationContext ------------------------------------------------------------------
+
+JazykParser::ProcedureDeclarationContext::ProcedureDeclarationContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+tree::TerminalNode* JazykParser::ProcedureDeclarationContext::PROCEDURA() {
+  return getToken(JazykParser::PROCEDURA, 0);
+}
+
+tree::TerminalNode* JazykParser::ProcedureDeclarationContext::IDENTIFIER() {
+  return getToken(JazykParser::IDENTIFIER, 0);
+}
+
+JazykParser::StatementListContext* JazykParser::ProcedureDeclarationContext::statementList() {
+  return getRuleContext<JazykParser::StatementListContext>(0);
+}
+
+tree::TerminalNode* JazykParser::ProcedureDeclarationContext::KONEC() {
+  return getToken(JazykParser::KONEC, 0);
+}
+
+std::vector<JazykParser::SeparatorsContext *> JazykParser::ProcedureDeclarationContext::separators() {
+  return getRuleContexts<JazykParser::SeparatorsContext>();
+}
+
+JazykParser::SeparatorsContext* JazykParser::ProcedureDeclarationContext::separators(size_t i) {
+  return getRuleContext<JazykParser::SeparatorsContext>(i);
+}
+
+
+size_t JazykParser::ProcedureDeclarationContext::getRuleIndex() const {
+  return JazykParser::RuleProcedureDeclaration;
+}
+
+
+std::any JazykParser::ProcedureDeclarationContext::accept(tree::ParseTreeVisitor *visitor) {
+  if (auto parserVisitor = dynamic_cast<JazykVisitor*>(visitor))
+    return parserVisitor->visitProcedureDeclaration(this);
+  else
+    return visitor->visitChildren(this);
+}
+
+JazykParser::ProcedureDeclarationContext* JazykParser::procedureDeclaration() {
+  ProcedureDeclarationContext *_localctx = _tracker.createInstance<ProcedureDeclarationContext>(_ctx, getState());
+  enterRule(_localctx, 22, JazykParser::RuleProcedureDeclaration);
+  size_t _la = 0;
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    enterOuterAlt(_localctx, 1);
+    setState(156);
+    match(JazykParser::PROCEDURA);
+    setState(157);
+    match(JazykParser::IDENTIFIER);
+    setState(161);
+    _errHandler->sync(this);
+    _la = _input->LA(1);
+    while (_la == JazykParser::SEMICOLON
+
+    || _la == JazykParser::NEWLINE) {
+      setState(158);
+      separators();
+      setState(163);
+      _errHandler->sync(this);
+      _la = _input->LA(1);
+    }
+    setState(164);
+    statementList();
+    setState(165);
+    match(JazykParser::KONEC);
+   
+  }
+  catch (RecognitionException &e) {
+    _errHandler->reportError(this, e);
+    _localctx->exception = std::current_exception();
+    _errHandler->recover(this, _localctx->exception);
+  }
+
+  return _localctx;
+}
+
+//----------------- ProcedureCallContext ------------------------------------------------------------------
+
+JazykParser::ProcedureCallContext::ProcedureCallContext(ParserRuleContext *parent, size_t invokingState)
+  : ParserRuleContext(parent, invokingState) {
+}
+
+tree::TerminalNode* JazykParser::ProcedureCallContext::ZAVOLEJ() {
+  return getToken(JazykParser::ZAVOLEJ, 0);
+}
+
+tree::TerminalNode* JazykParser::ProcedureCallContext::IDENTIFIER() {
+  return getToken(JazykParser::IDENTIFIER, 0);
+}
+
+
+size_t JazykParser::ProcedureCallContext::getRuleIndex() const {
+  return JazykParser::RuleProcedureCall;
+}
+
+
+std::any JazykParser::ProcedureCallContext::accept(tree::ParseTreeVisitor *visitor) {
+  if (auto parserVisitor = dynamic_cast<JazykVisitor*>(visitor))
+    return parserVisitor->visitProcedureCall(this);
+  else
+    return visitor->visitChildren(this);
+}
+
+JazykParser::ProcedureCallContext* JazykParser::procedureCall() {
+  ProcedureCallContext *_localctx = _tracker.createInstance<ProcedureCallContext>(_ctx, getState());
+  enterRule(_localctx, 24, JazykParser::RuleProcedureCall);
+
+#if __cplusplus > 201703L
+  auto onExit = finally([=, this] {
+#else
+  auto onExit = finally([=] {
+#endif
+    exitRule();
+  });
+  try {
+    enterOuterAlt(_localctx, 1);
+    setState(167);
+    match(JazykParser::ZAVOLEJ);
+    setState(168);
+    match(JazykParser::IDENTIFIER);
    
   }
   catch (RecognitionException &e) {
@@ -1120,7 +1316,7 @@ std::any JazykParser::ExpressionContext::accept(tree::ParseTreeVisitor *visitor)
 
 JazykParser::ExpressionContext* JazykParser::expression() {
   ExpressionContext *_localctx = _tracker.createInstance<ExpressionContext>(_ctx, getState());
-  enterRule(_localctx, 22, JazykParser::RuleExpression);
+  enterRule(_localctx, 26, JazykParser::RuleExpression);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -1131,7 +1327,7 @@ JazykParser::ExpressionContext* JazykParser::expression() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(139);
+    setState(170);
     logicalOr();
    
   }
@@ -1181,7 +1377,7 @@ std::any JazykParser::LogicalOrContext::accept(tree::ParseTreeVisitor *visitor) 
 
 JazykParser::LogicalOrContext* JazykParser::logicalOr() {
   LogicalOrContext *_localctx = _tracker.createInstance<LogicalOrContext>(_ctx, getState());
-  enterRule(_localctx, 24, JazykParser::RuleLogicalOr);
+  enterRule(_localctx, 28, JazykParser::RuleLogicalOr);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1193,17 +1389,17 @@ JazykParser::LogicalOrContext* JazykParser::logicalOr() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(141);
+    setState(172);
     logicalAnd();
-    setState(146);
+    setState(177);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::NEBO) {
-      setState(142);
+      setState(173);
       match(JazykParser::NEBO);
-      setState(143);
+      setState(174);
       logicalAnd();
-      setState(148);
+      setState(179);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1255,7 +1451,7 @@ std::any JazykParser::LogicalAndContext::accept(tree::ParseTreeVisitor *visitor)
 
 JazykParser::LogicalAndContext* JazykParser::logicalAnd() {
   LogicalAndContext *_localctx = _tracker.createInstance<LogicalAndContext>(_ctx, getState());
-  enterRule(_localctx, 26, JazykParser::RuleLogicalAnd);
+  enterRule(_localctx, 30, JazykParser::RuleLogicalAnd);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1267,17 +1463,17 @@ JazykParser::LogicalAndContext* JazykParser::logicalAnd() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(149);
+    setState(180);
     comparison();
-    setState(154);
+    setState(185);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::A) {
-      setState(150);
+      setState(181);
       match(JazykParser::A);
-      setState(151);
+      setState(182);
       comparison();
-      setState(156);
+      setState(187);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1345,7 +1541,7 @@ std::any JazykParser::ComparisonContext::accept(tree::ParseTreeVisitor *visitor)
 
 JazykParser::ComparisonContext* JazykParser::comparison() {
   ComparisonContext *_localctx = _tracker.createInstance<ComparisonContext>(_ctx, getState());
-  enterRule(_localctx, 28, JazykParser::RuleComparison);
+  enterRule(_localctx, 32, JazykParser::RuleComparison);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1357,25 +1553,25 @@ JazykParser::ComparisonContext* JazykParser::comparison() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(157);
+    setState(188);
     additive();
-    setState(160);
+    setState(191);
     _errHandler->sync(this);
 
     _la = _input->LA(1);
     if ((((_la & ~ 0x3fULL) == 0) &&
-      ((1ULL << _la) & 2064384) != 0)) {
-      setState(158);
+      ((1ULL << _la) & 8257536) != 0)) {
+      setState(189);
       _la = _input->LA(1);
       if (!((((_la & ~ 0x3fULL) == 0) &&
-        ((1ULL << _la) & 2064384) != 0))) {
+        ((1ULL << _la) & 8257536) != 0))) {
       _errHandler->recoverInline(this);
       }
       else {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(159);
+      setState(190);
       additive();
     }
    
@@ -1434,7 +1630,7 @@ std::any JazykParser::AdditiveContext::accept(tree::ParseTreeVisitor *visitor) {
 
 JazykParser::AdditiveContext* JazykParser::additive() {
   AdditiveContext *_localctx = _tracker.createInstance<AdditiveContext>(_ctx, getState());
-  enterRule(_localctx, 30, JazykParser::RuleAdditive);
+  enterRule(_localctx, 34, JazykParser::RuleAdditive);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1446,15 +1642,15 @@ JazykParser::AdditiveContext* JazykParser::additive() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(162);
+    setState(193);
     multiplicative();
-    setState(167);
+    setState(198);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::PLUS
 
     || _la == JazykParser::MINUS) {
-      setState(163);
+      setState(194);
       _la = _input->LA(1);
       if (!(_la == JazykParser::PLUS
 
@@ -1465,9 +1661,9 @@ JazykParser::AdditiveContext* JazykParser::additive() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(164);
+      setState(195);
       multiplicative();
-      setState(169);
+      setState(200);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1527,7 +1723,7 @@ std::any JazykParser::MultiplicativeContext::accept(tree::ParseTreeVisitor *visi
 
 JazykParser::MultiplicativeContext* JazykParser::multiplicative() {
   MultiplicativeContext *_localctx = _tracker.createInstance<MultiplicativeContext>(_ctx, getState());
-  enterRule(_localctx, 32, JazykParser::RuleMultiplicative);
+  enterRule(_localctx, 36, JazykParser::RuleMultiplicative);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1539,15 +1735,15 @@ JazykParser::MultiplicativeContext* JazykParser::multiplicative() {
   });
   try {
     enterOuterAlt(_localctx, 1);
-    setState(170);
+    setState(201);
     unary();
-    setState(175);
+    setState(206);
     _errHandler->sync(this);
     _la = _input->LA(1);
     while (_la == JazykParser::KRAT
 
     || _la == JazykParser::DELENO) {
-      setState(171);
+      setState(202);
       _la = _input->LA(1);
       if (!(_la == JazykParser::KRAT
 
@@ -1558,9 +1754,9 @@ JazykParser::MultiplicativeContext* JazykParser::multiplicative() {
         _errHandler->reportMatch(this);
         consume();
       }
-      setState(172);
+      setState(203);
       unary();
-      setState(177);
+      setState(208);
       _errHandler->sync(this);
       _la = _input->LA(1);
     }
@@ -1612,7 +1808,7 @@ std::any JazykParser::UnaryContext::accept(tree::ParseTreeVisitor *visitor) {
 
 JazykParser::UnaryContext* JazykParser::unary() {
   UnaryContext *_localctx = _tracker.createInstance<UnaryContext>(_ctx, getState());
-  enterRule(_localctx, 34, JazykParser::RuleUnary);
+  enterRule(_localctx, 38, JazykParser::RuleUnary);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -1622,23 +1818,23 @@ JazykParser::UnaryContext* JazykParser::unary() {
     exitRule();
   });
   try {
-    setState(183);
+    setState(214);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case JazykParser::NE: {
         enterOuterAlt(_localctx, 1);
-        setState(178);
+        setState(209);
         match(JazykParser::NE);
-        setState(179);
+        setState(210);
         unary();
         break;
       }
 
       case JazykParser::MINUS: {
         enterOuterAlt(_localctx, 2);
-        setState(180);
+        setState(211);
         match(JazykParser::MINUS);
-        setState(181);
+        setState(212);
         unary();
         break;
       }
@@ -1649,7 +1845,7 @@ JazykParser::UnaryContext* JazykParser::unary() {
       case JazykParser::INTEGER:
       case JazykParser::IDENTIFIER: {
         enterOuterAlt(_localctx, 3);
-        setState(182);
+        setState(213);
         primary();
         break;
       }
@@ -1717,7 +1913,7 @@ std::any JazykParser::PrimaryContext::accept(tree::ParseTreeVisitor *visitor) {
 
 JazykParser::PrimaryContext* JazykParser::primary() {
   PrimaryContext *_localctx = _tracker.createInstance<PrimaryContext>(_ctx, getState());
-  enterRule(_localctx, 36, JazykParser::RulePrimary);
+  enterRule(_localctx, 40, JazykParser::RulePrimary);
 
 #if __cplusplus > 201703L
   auto onExit = finally([=, this] {
@@ -1727,44 +1923,44 @@ JazykParser::PrimaryContext* JazykParser::primary() {
     exitRule();
   });
   try {
-    setState(193);
+    setState(224);
     _errHandler->sync(this);
     switch (_input->LA(1)) {
       case JazykParser::INTEGER: {
         enterOuterAlt(_localctx, 1);
-        setState(185);
+        setState(216);
         match(JazykParser::INTEGER);
         break;
       }
 
       case JazykParser::PRAVDA: {
         enterOuterAlt(_localctx, 2);
-        setState(186);
+        setState(217);
         match(JazykParser::PRAVDA);
         break;
       }
 
       case JazykParser::NEPRAVDA: {
         enterOuterAlt(_localctx, 3);
-        setState(187);
+        setState(218);
         match(JazykParser::NEPRAVDA);
         break;
       }
 
       case JazykParser::IDENTIFIER: {
         enterOuterAlt(_localctx, 4);
-        setState(188);
+        setState(219);
         match(JazykParser::IDENTIFIER);
         break;
       }
 
       case JazykParser::LPAREN: {
         enterOuterAlt(_localctx, 5);
-        setState(189);
+        setState(220);
         match(JazykParser::LPAREN);
-        setState(190);
+        setState(221);
         expression();
-        setState(191);
+        setState(222);
         match(JazykParser::RPAREN);
         break;
       }
@@ -1820,7 +2016,7 @@ std::any JazykParser::SeparatorsContext::accept(tree::ParseTreeVisitor *visitor)
 
 JazykParser::SeparatorsContext* JazykParser::separators() {
   SeparatorsContext *_localctx = _tracker.createInstance<SeparatorsContext>(_ctx, getState());
-  enterRule(_localctx, 38, JazykParser::RuleSeparators);
+  enterRule(_localctx, 42, JazykParser::RuleSeparators);
   size_t _la = 0;
 
 #if __cplusplus > 201703L
@@ -1833,13 +2029,13 @@ JazykParser::SeparatorsContext* JazykParser::separators() {
   try {
     size_t alt;
     enterOuterAlt(_localctx, 1);
-    setState(196); 
+    setState(227); 
     _errHandler->sync(this);
     alt = 1;
     do {
       switch (alt) {
         case 1: {
-              setState(195);
+              setState(226);
               _la = _input->LA(1);
               if (!(_la == JazykParser::SEMICOLON
 
@@ -1856,9 +2052,9 @@ JazykParser::SeparatorsContext* JazykParser::separators() {
       default:
         throw NoViableAltException(this);
       }
-      setState(198); 
+      setState(229); 
       _errHandler->sync(this);
-      alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 17, _ctx);
+      alt = getInterpreter<atn::ParserATNSimulator>()->adaptivePredict(_input, 20, _ctx);
     } while (alt != 2 && alt != atn::ATN::INVALID_ALT_NUMBER);
    
   }
