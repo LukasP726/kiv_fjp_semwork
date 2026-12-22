@@ -3,6 +3,7 @@
 #include <any>
 #include <limits>
 #include <string>
+#include <stdexcept>
 
 namespace semantic {
 
@@ -12,6 +13,7 @@ void SemanticAnalyzer::analyze(
     JazykParser::ProgramContext* program
 ) {
     errors_.clear();
+    scopeIds_.clear();
     visitProgram(program);
 }
 
@@ -63,10 +65,12 @@ Type SemanticAnalyzer::typeFromContext(
 
     return Type::Boolean;
 }
-
 std::any SemanticAnalyzer::visitProgram(
     JazykParser::ProgramContext* ctx
 ) {
+    // Zapamatujeme si globální scope.
+    scopeIds_[ctx] = symbols_.currentScopeId();
+
     // Registrace všech procedur umožní dopředné i rekurzivní volání.
     registerProcedures(ctx);
 
@@ -116,6 +120,8 @@ std::any SemanticAnalyzer::visitProcedureDeclaration(
     JazykParser::ProcedureDeclarationContext* ctx
 ) {
     symbols_.enterScope(ScopeKind::Procedure);
+
+    scopeIds_[ctx] = symbols_.currentScopeId();
 
     for (auto* statement : ctx->statementList()->statement()) {
         visit(statement);
@@ -300,21 +306,20 @@ std::any SemanticAnalyzer::visitAssignment(
     const Symbol* symbol = symbols_.lookup(name);
 
     if (symbol == nullptr) {
-
-        if (symbol->kind == SymbolKind::Procedure) {
-            reportError(
-                ctx,
-                "Do procedury '" + name +
-                "' nelze priradit hodnotu."
-            );
-        
-            expressionType(ctx->expression());
-            return {};
-        }
-
         reportError(
             ctx,
             "Identifikator '" + name + "' nebyl deklarovan."
+        );
+
+        expressionType(ctx->expression());
+        return {};
+    }
+
+    if (symbol->kind == SymbolKind::Procedure) {
+        reportError(
+            ctx,
+            "Do procedury '" + name +
+            "' nelze priradit hodnotu."
         );
 
         expressionType(ctx->expression());
@@ -388,6 +393,8 @@ void SemanticAnalyzer::analyzeStatementList(
     ScopeKind scopeKind
 ) {
     symbols_.enterScope(scopeKind);
+
+    scopeIds_[ctx] = symbols_.currentScopeId();
 
     for (auto* statement : ctx->statement()) {
         visit(statement);
@@ -713,6 +720,33 @@ std::any SemanticAnalyzer::visitPrimary(
     }
 
     return Type::Error;
+}
+
+const SymbolTable& SemanticAnalyzer::symbolTable() const {
+    return symbols_;
+}
+
+
+std::size_t SemanticAnalyzer::scopeId(
+    antlr4::ParserRuleContext* ctx
+) const {
+    auto* current = ctx;
+
+    while (current != nullptr) {
+        const auto it = scopeIds_.find(current);
+
+        if (it != scopeIds_.end()) {
+            return it->second;
+        }
+
+        current = dynamic_cast<antlr4::ParserRuleContext*>(
+            current->parent
+        );
+    }
+
+    throw std::out_of_range(
+        "Pro parser context nebyl nalezen rozsah."
+    );
 }
 
 } // namespace semantic

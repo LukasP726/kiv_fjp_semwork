@@ -120,6 +120,58 @@ ScopeKind SymbolTable::currentScopeKind() const {
     return currentScope_->kind;
 }
 
+const Symbol* SymbolTable::lookupFromScope(
+    const std::string& name,
+    std::size_t scopeId
+) const {
+    const Scope* scope = nullptr;
+
+    for (const auto& candidate : scopes_) {
+        if (candidate->id == scopeId) {
+            scope = candidate.get();
+            break;
+        }
+    }
+
+    while (scope != nullptr) {
+        const auto it = scope->symbols.find(name);
+
+        if (it != scope->symbols.end()) {
+            return &it->second;
+        }
+
+        scope = scope->parent;
+    }
+
+    return nullptr;
+}
+
+std::size_t SymbolTable::frameOwnerScopeId(
+    std::size_t scopeId
+) const {
+    const Scope* scope = nullptr;
+
+    for (const auto& candidate : scopes_) {
+        if (candidate->id == scopeId) {
+            scope = candidate.get();
+            break;
+        }
+    }
+
+    if (scope == nullptr) {
+        throw std::out_of_range(
+            "Neznamy identifikator rozsahu."
+        );
+    }
+
+    while (scope->kind != ScopeKind::Global &&
+           scope->kind != ScopeKind::Procedure) {
+        scope = scope->parent;
+    }
+
+    return scope->id;
+}
+
 } // namespace semantic
 
 

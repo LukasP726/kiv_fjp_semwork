@@ -64,6 +64,11 @@ int main(int argc, char* argv[]) {
 
     auto* tree = parser.program();
 
+    if (parser.getNumberOfSyntaxErrors() > 0) {
+        std::cerr << "Program obsahuje syntaktické chyby.\n";
+        return 1;
+    }
+
 if (errors.errorCount != 0) {
     std::cerr
         << "Program obsahuje "
@@ -102,26 +107,19 @@ std::cout
 
 return 0;
 
-    if (errors.errorCount != 0) {
-        std::cerr
-            << "Program obsahuje "
-            << errors.errorCount
-            << " syntaktickych chyb.\n";
+codegen::CodeGenerator generator(analyzer);
+generator.generate(tree);
 
-        return 1;
-    }
+std::cout
+    << "Syntaktická a sémantická analýza proběhla úspěšně: "
+    << filename << '\n';
 
-    codegen::CodeGenerator generator;
-    generator.generate(tree);
+std::cout << "\nGenerovany PL/0 kod:\n";
 
-    for (const auto& instruction : generator.instructions()) {
-        std::cout << codegen::toString(instruction) << '\n';
-    }
+for (const auto& instruction : generator.instructions()) {
+    std::cout << codegen::toString(instruction) << '\n';
+}
 
-    std::cout
-        << "Syntakticka analyza probehla uspesne: "
-        << filename << '\n';
-
-    return 0;
+return 0;
 }
 

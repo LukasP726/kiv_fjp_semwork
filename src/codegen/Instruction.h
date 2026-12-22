@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 namespace codegen {
 
 enum class OpCode {
@@ -21,5 +23,7 @@ struct Instruction {
     int level;
     int argument;
 };
+
+std::string toString(const Instruction& instruction);
 
 } // namespace codegen

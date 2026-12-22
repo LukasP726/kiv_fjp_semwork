@@ -1,11 +1,22 @@
 #include "CodeGenerator.h"
 #include <stdexcept>
 #include <string>
+#include <limits>
+#include <variant>
 
 namespace codegen {
 
+CodeGenerator::CodeGenerator(
+    const semantic::SemanticAnalyzer& semanticAnalyzer
+)
+    : semanticAnalyzer_(semanticAnalyzer) {
+}   
+
 void CodeGenerator::generate(JazykParser::ProgramContext* program) {
     instructions_.clear();
+    addresses_.clear();
+    nextAddress_ = 3;
+
     visit(program);
 }
 
@@ -21,20 +32,45 @@ std::any CodeGenerator::visitProgram(
     JazykParser::ProgramContext* ctx
 ) {
     instructions_.clear();
-    scopes_.clear();
-    enterScope();
+    addresses_.clear();
+    procedures_.clear();
+    procedureScopes_.clear();
+    pendingCalls_.clear();
 
-    nextAddress_ = 3;
+    currentFrameAddress_ = 3;
+    currentProcedureScope_ = 0;
 
+    // Rezervace instrukce INT hlavního programu.
     emit(OpCode::INT, 0, 0);
 
+    // Generování hlavního programu.
     for (auto* statement : ctx->statement()) {
         visit(statement);
     }
 
-    instructions_[0].argument = nextAddress_;
+    // Nastavení velikosti hlavního rámce.
+    instructions_[0].argument = currentFrameAddress_;
 
+    // Ukončení hlavního programu.
     emit(OpCode::RET, 0, 0);
+
+    // Generování procedur.
+    for (auto* procedure : ctx->procedureDeclaration()) {
+        visit(procedure);
+    }
+
+    for (const auto& [instructionIndex, name] : pendingCalls_) {
+        const auto it = procedures_.find(name);
+    
+        if (it == procedures_.end()) {
+            throw std::runtime_error(
+                "Interni chyba codegenu: nenalezena procedura " + name
+            );
+        }
+    
+        instructions_[instructionIndex].argument =
+            it->second.address;
+    }
 
     return {};
 }
@@ -107,15 +143,67 @@ std::any CodeGenerator::visitPrimary(
         emit(OpCode::LIT, 0, static_cast<int>(value));
     } else if (ctx->IDENTIFIER()) {
         const std::string name = ctx->IDENTIFIER()->getText();
-        const SymbolAddress* address = findAddress(name);
 
-        if (!address) {
+        const semantic::Symbol* symbol =
+            semanticAnalyzer_.symbolTable().lookupFromScope(
+                name,
+                scopeIdFor(ctx)
+            );
+
+        if (!symbol) {
             throw std::runtime_error(
                 "Interni chyba codegenu: neznamy symbol " + name
             );
         }
 
-        emit(OpCode::LOD, address->level, address->address);
+        if (symbol->kind == semantic::SymbolKind::Constant) {
+            if (!symbol->constantValue) {
+                throw std::runtime_error(
+                    "Interni chyba codegenu: konstanta nema hodnotu " + name
+                );
+            }
+
+            if (const auto* integer =
+                    std::get_if<long long>(&*symbol->constantValue)) {
+                if (*integer < std::numeric_limits<int>::min() ||
+                    *integer > std::numeric_limits<int>::max()) {
+                    throw std::runtime_error(
+                        "Konstanta je mimo rozsah PL/0: " + name
+                    );
+                }
+
+                emit(OpCode::LIT, 0, static_cast<int>(*integer));
+            } else if (const auto* boolean =
+                           std::get_if<bool>(&*symbol->constantValue)) {
+                emit(OpCode::LIT, 0, *boolean ? 1 : 0);
+            }
+        } else if (symbol->kind == semantic::SymbolKind::Variable) {
+            const SymbolAddress* address = findAddress(
+                name,
+                scopeIdFor(ctx)
+            );
+
+            if (!address) {
+                throw std::runtime_error(
+                    "Interni chyba codegenu: nenalezena adresa promenne " + name
+                );
+            }
+            const std::size_t symbolFrame =
+            semanticAnalyzer_.symbolTable().frameOwnerScopeId(symbol->scopeId);
+        
+        const std::size_t currentFrame =
+            currentProcedureScope_ == 0
+                ? 0
+                : currentProcedureScope_;
+        
+        const int level = symbolFrame == currentFrame ? 0 : 1;
+        
+            emit(OpCode::LOD, level, address->address);
+        } else {
+            throw std::runtime_error(
+                "Interni chyba codegenu: neocekavany typ symbolu " + name
+            );
+        }
     } else if (ctx->PRAVDA()) {
         emit(OpCode::LIT, 0, 1);
     } else if (ctx->NEPRAVDA()) {
@@ -215,10 +303,24 @@ std::any CodeGenerator::visitVariableDeclaration(
     JazykParser::VariableDeclarationContext* ctx
 ) {
     const std::string name = ctx->IDENTIFIER()->getText();
+    const std::size_t scopeId = scopeIdFor(ctx);
 
-    const int address = nextAddress_++;
+    const semantic::Symbol* symbol =
+        semanticAnalyzer_.symbolTable().lookupFromScope(
+            name,
+            scopeId
+        );
 
-    scopes_.back()[name] = {
+    if (symbol == nullptr ||
+        symbol->kind != semantic::SymbolKind::Variable) {
+        throw std::runtime_error(
+            "Interni chyba codegenu: nenalezena promenna " + name
+        );
+    }
+
+    const int address = currentFrameAddress_++;
+
+    addresses_[symbol->scopeId][name] = {
         0,
         address
     };
@@ -235,43 +337,75 @@ std::any CodeGenerator::visitAssignment(
     JazykParser::AssignmentContext* ctx
 ) {
     const std::string name = ctx->IDENTIFIER()->getText();
-    const SymbolAddress* address = findAddress(name);
 
-    if (!address) {
+    const semantic::Symbol* symbol =
+        semanticAnalyzer_.symbolTable().lookupFromScope(
+            name,
+            scopeIdFor(ctx)
+        );
+
+    if (!symbol) {
         throw std::runtime_error(
             "Interni chyba codegenu: neznamy symbol " + name
         );
     }
 
+    const SymbolAddress* address = findAddress(
+        name,
+        scopeIdFor(ctx)
+    );
+
+    if (!address) {
+        throw std::runtime_error(
+            "Interni chyba codegenu: nenalezena adresa promenne " + name
+        );
+    }
+
     visit(ctx->expression());
 
-    emit(OpCode::STO, address->level, address->address);
+    const std::size_t symbolFrame =
+    semanticAnalyzer_.symbolTable().frameOwnerScopeId(symbol->scopeId);
+
+    const std::size_t currentFrame =
+    currentProcedureScope_ == 0
+        ? 0
+        : currentProcedureScope_;
+
+    const int level = symbolFrame == currentFrame ? 0 : 1;
+
+    emit(OpCode::STO, level, address->address);
 
     return {};
 }
 
-void CodeGenerator::enterScope() {
-    scopes_.emplace_back();
-}
-
-void CodeGenerator::leaveScope() {
-    if (scopes_.size() > 1) {
-        scopes_.pop_back();
-    }
-}
 
 const SymbolAddress* CodeGenerator::findAddress(
-    const std::string& name
+    const std::string& name,
+    std::size_t scopeId
 ) const {
-    for (auto it = scopes_.rbegin(); it != scopes_.rend(); ++it) {
-        const auto symbol = it->find(name);
+    const semantic::Symbol* symbol =
+        semanticAnalyzer_.symbolTable().lookupFromScope(
+            name,
+            scopeId
+        );
 
-        if (symbol != it->end()) {
-            return &symbol->second;
-        }
+    if (symbol == nullptr) {
+        return nullptr;
     }
 
-    return nullptr;
+    const auto scopeIt = addresses_.find(symbol->scopeId);
+
+    if (scopeIt == addresses_.end()) {
+        return nullptr;
+    }
+
+    const auto addressIt = scopeIt->second.find(name);
+
+    if (addressIt == scopeIt->second.end()) {
+        return nullptr;
+    }
+
+    return &addressIt->second;
 }
 
 
@@ -284,13 +418,11 @@ std::any CodeGenerator::visitIfStatement(
     const std::size_t elseJump = instructions_.size();
     emit(OpCode::JMC, 0, 0);
 
-    enterScope();
 
     for (auto* statement : ctx->statementList(0)->statement()) {
         visit(statement);
     }
 
-    leaveScope();
 
     if (ctx->statementList().size() > 1) {
         const std::size_t endJump = instructions_.size();
@@ -299,13 +431,10 @@ std::any CodeGenerator::visitIfStatement(
         instructions_[elseJump].argument =
             static_cast<int>(instructions_.size());
 
-        enterScope();
 
         for (auto* statement : ctx->statementList(1)->statement()) {
             visit(statement);
         }
-
-        leaveScope();
 
         instructions_[endJump].argument =
             static_cast<int>(instructions_.size());
@@ -327,13 +456,10 @@ std::any CodeGenerator::visitWhileStatement(
     const std::size_t exitJump = instructions_.size();
     emit(OpCode::JMC, 0, 0);
 
-    enterScope();
 
     for (auto* statement : ctx->statementList()->statement()) {
         visit(statement);
     }
-
-    leaveScope();
 
     emit(
         OpCode::JMP,
@@ -345,6 +471,106 @@ std::any CodeGenerator::visitWhileStatement(
         static_cast<int>(instructions_.size());
 
     return {};
+}
+
+std::size_t CodeGenerator::scopeIdFor(
+    antlr4::ParserRuleContext* ctx
+) const {
+    return semanticAnalyzer_.scopeId(ctx);
+}
+
+std::any CodeGenerator::visitConstantDeclaration(
+    JazykParser::ConstantDeclarationContext* ctx
+) {
+    // Konstanty jsou vyhodnoceny během sémantické analýzy.
+    // V PL/0 proto nepotřebují vlastní paměťovou adresu
+    // ani generování instrukcí.
+    return {};
+}
+
+std::any CodeGenerator::visitProcedureDeclaration(
+    JazykParser::ProcedureDeclarationContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+    const std::size_t scopeId = scopeIdFor(ctx);
+
+    // Začátek procedury v instrukčním programu.
+    const int procedureAddress =
+        static_cast<int>(instructions_.size());
+
+    procedures_[name] = {
+        procedureAddress,
+        0
+    };
+
+    procedureScopes_[name] = scopeId;
+
+    // Uložení kontextu aktuálního rámce.
+    const int previousFrameAddress = currentFrameAddress_;
+    const std::size_t previousProcedureScope =
+        currentProcedureScope_;
+
+    // Začínáme nový rámec procedury.
+    currentFrameAddress_ = 3;
+    currentProcedureScope_ = scopeId;
+
+    // Rezervace instrukce INT.
+    const std::size_t intInstruction = instructions_.size();
+    emit(OpCode::INT, 0, 0);
+
+    // Generování těla procedury.
+    for (auto* statement : ctx->statementList()->statement()) {
+        visit(statement);
+    }
+
+    // Nastavení velikosti rámce.
+    instructions_[intInstruction].argument =
+        currentFrameAddress_;
+
+    // Návrat z procedury.
+    emit(OpCode::RET, 0, 0);
+
+    // Obnovení předchozího rámce.
+    currentFrameAddress_ = previousFrameAddress;
+    currentProcedureScope_ = previousProcedureScope;
+
+    return {};
+}
+
+std::any CodeGenerator::visitProcedureCall(
+    JazykParser::ProcedureCallContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    // Hlavní program volá proceduru na úrovni 0.
+    // Procedura volá jinou proceduru přes statický odkaz
+    // na globální rozsah, tedy na úrovni 1.
+    const int level = currentProcedureScope_ == 0 ? 0 : 1;
+
+    const std::size_t instructionIndex = instructions_.size();
+
+    emit(OpCode::CAL, level, 0);
+
+    pendingCalls_.push_back({
+        instructionIndex,
+        name
+    });
+
+    return {};
+}
+
+std::any CodeGenerator::visitWriteStatement(
+    JazykParser::WriteStatementContext* ctx
+) {
+    visit(ctx->expression());
+
+    emit(OpCode::WRI, 0, 0);
+
+    return {};
+}
+
+int CodeGenerator::allocateFrameSlot() {
+    return currentFrameAddress_++;
 }
 
 } // namespace codegen

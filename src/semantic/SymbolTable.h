@@ -41,11 +41,20 @@ public:
     // Vrátí aktuální druh rozsahu.
     ScopeKind currentScopeKind() const;
 
+    const Symbol* lookupFromScope(
+        const std::string& name,
+        std::size_t scopeId
+    ) const;
+
+    std::size_t frameOwnerScopeId(std::size_t scopeId) const;
+
 private:
     std::vector<std::unique_ptr<Scope>> scopes_;
     Scope* currentScope_ = nullptr;
     std::size_t nextScopeId_ = 0;
 };
+
+   
 
 } // namespace seman
 

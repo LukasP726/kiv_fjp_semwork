@@ -4,32 +4,63 @@
 #include <vector>
 #include <string>
 #include <unordered_map>
+#include <cstddef>
 
 #include "JazykBaseVisitor.h"
 #include "JazykParser.h"
 #include "Instruction.h"
 #include "SymbolAddress.h"
+#include "../semantic/SemanticAnalyzer.h"
 
 namespace codegen {
 
 class CodeGenerator final : public JazykBaseVisitor {
 public:
+    explicit CodeGenerator(
+        const semantic::SemanticAnalyzer& semanticAnalyzer
+    );
+
     void generate(JazykParser::ProgramContext* program);
 
     const std::vector<Instruction>& instructions() const;
 
 private:
+    struct ProcedureInfo {
+        int address;
+        int frameSize;
+    };
+    const semantic::SemanticAnalyzer& semanticAnalyzer_;
+
+    int nextAddress_ = 3;
+    int currentFrameAddress_ = 3;
+    std::size_t currentProcedureScope_ = 0;
+
     std::vector<Instruction> instructions_;
+    std::vector<std::pair<std::size_t, std::string>> pendingCalls_;
+
+
+    // Adresy proměnných podle jejich scope a názvu.
+    std::unordered_map<
+        std::size_t,
+        std::unordered_map<std::string, SymbolAddress>
+    > addresses_;
+
+    std::unordered_map<std::string, ProcedureInfo> procedures_;
+    std::unordered_map<std::string, std::size_t> procedureScopes_;
+    
+
+
+
+
+
+
 
     void emit(OpCode opcode, int level, int argument);
 
-    std::vector<std::unordered_map<std::string, SymbolAddress>> scopes_;
-    int nextAddress_ = 3;
-    
-    void enterScope();
-    void leaveScope();
-    
-    const SymbolAddress* findAddress(const std::string& name) const;
+    const SymbolAddress* findAddress(
+        const std::string& name,
+        std::size_t scopeId
+    ) const;
 
     std::any visitProgram(
         JazykParser::ProgramContext* ctx
@@ -38,15 +69,15 @@ private:
     std::any visitAdditive(
         JazykParser::AdditiveContext* ctx
     ) override;
-    
+
     std::any visitMultiplicative(
         JazykParser::MultiplicativeContext* ctx
     ) override;
-    
+
     std::any visitUnary(
         JazykParser::UnaryContext* ctx
     ) override;
-    
+
     std::any visitPrimary(
         JazykParser::PrimaryContext* ctx
     ) override;
@@ -54,11 +85,11 @@ private:
     std::any visitLogicalOr(
         JazykParser::LogicalOrContext* ctx
     ) override;
-    
+
     std::any visitLogicalAnd(
         JazykParser::LogicalAndContext* ctx
     ) override;
-    
+
     std::any visitComparison(
         JazykParser::ComparisonContext* ctx
     ) override;
@@ -74,11 +105,34 @@ private:
     std::any visitIfStatement(
         JazykParser::IfStatementContext* ctx
     ) override;
-    
+
     std::any visitWhileStatement(
         JazykParser::WhileStatementContext* ctx
     ) override;
 
+    std::size_t scopeIdFor(
+        antlr4::ParserRuleContext* ctx
+    ) const;
+
+    std::any visitConstantDeclaration(
+        JazykParser::ConstantDeclarationContext* ctx
+    ) override;
+
+    std::any visitProcedureDeclaration(
+        JazykParser::ProcedureDeclarationContext* ctx
+    ) override;
+    
+    std::any visitProcedureCall(
+        JazykParser::ProcedureCallContext* ctx
+    ) override;
+
+    std::any visitWriteStatement(
+        JazykParser::WriteStatementContext* ctx
+    ) override;
+
+    int allocateFrameSlot();
+
+    
 };
 
 } // namespace codegen

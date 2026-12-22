@@ -62,6 +62,8 @@ add_executable(jazyk
     src/semantic/SymbolTable.cpp
     src/semantic/SemanticAnalyzer.cpp
     src/semantic/ConstantExpressionEvaluator.cpp
+    src/codegen/Instruction.cpp
+    src/codegen/CodeGenerator.cpp
     ${ANTLR_GENERATED_SOURCES}
 )
 
@@ -163,6 +165,36 @@ if(BUILD_TESTING)
     add_test(
         NAME constant_expression_evaluator
         COMMAND test_constant_expression_evaluator
+    )
+
+        # Code generator tests
+
+    add_executable(test_codegen
+        tests/test_codegen.cpp
+        src/semantic/SymbolTable.cpp
+        src/semantic/SemanticAnalyzer.cpp
+        src/semantic/ConstantExpressionEvaluator.cpp
+        src/codegen/Instruction.cpp
+        src/codegen/CodeGenerator.cpp
+        ${ANTLR_GENERATED_SOURCES}
+    )
+
+    target_include_directories(test_codegen PRIVATE
+        "${ANTLR4_INCLUDE_DIR}"
+        "${GENERATED_DIR}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/semantic"
+    )
+
+    target_link_libraries(test_codegen PRIVATE
+        "${ANTLR4_LIBRARY}"
+        Threads::Threads
+        uuid
+    )
+
+    add_test(
+        NAME codegen
+        COMMAND test_codegen
     )
 
 

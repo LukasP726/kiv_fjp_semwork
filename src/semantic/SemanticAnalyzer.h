@@ -6,6 +6,7 @@
 
 #include "JazykBaseVisitor.h"
 #include "SymbolTable.h"
+#include <unordered_map>
 
 namespace semantic {
 
@@ -19,11 +20,17 @@ class SemanticAnalyzer final : public JazykBaseVisitor {
 public:
     SemanticAnalyzer();
 
+    std::size_t scopeId(
+        antlr4::ParserRuleContext* ctx
+    ) const;
+
     // Spustí sémantickou analýzu celého programu.
     void analyze(JazykParser::ProgramContext* program);
 
     // Výsledné diagnostiky.
     const std::vector<SemanticError>& errors() const;
+
+    const SymbolTable& symbolTable() const;
 
     bool hasErrors() const;
 
@@ -100,9 +107,11 @@ public:
         JazykParser::ProcedureCallContext* ctx
     ) override;
 
+
 private:
     SymbolTable symbols_;
     std::vector<SemanticError> errors_;
+    std::unordered_map<antlr4::ParserRuleContext*,std::size_t> scopeIds_;
 
     void reportError(
         antlr4::ParserRuleContext* ctx,
@@ -129,6 +138,9 @@ private:
     static bool isInteger(Type type);
     static bool isBoolean(Type type);
     static bool isError(Type type);
+
+
+
 };
 
 } // namespace semantic
