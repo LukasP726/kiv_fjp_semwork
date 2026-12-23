@@ -65,8 +65,8 @@ void jazykParserInitialize() {
       "'vypi\\u0161'", "'pravda'", "'nepravda'", "'je v\\u011Bt\\u0161\\u00ED nebo rovno'", 
       "'je men\\u0161\\u00ED nebo rovno'", "'je v\\u011Bt\\u0161\\u00ED ne\\u017E'", 
       "'je men\\u0161\\u00ED ne\\u017E'", "'je rovno'", "'nen\\u00ED rovno'", 
-      "'plus'", "'m\\u00EDnus'", "'kr\\u00E1t'", "'d\\u011Bleno'", "'nebo'", 
-      "'ne'", "'a'", "'je'", "'('", "')'", "';'"
+      "'plus'", "", "'kr\\u00E1t'", "'d\\u011Bleno'", "'nebo'", "'ne'", 
+      "'a'", "'je'", "'('", "')'", "';'"
     },
     std::vector<std::string>{
       "", "PROCEDURA", "ZAVOLEJ", "CELOCISSELNA", "LOGICKA", "PROMENNA", 

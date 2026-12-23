@@ -105,21 +105,41 @@ std::cout
     << "Syntaktická a sémantická analýza proběhla úspěšně: "
     << filename << '\n';
 
-return 0;
-
-codegen::CodeGenerator generator(analyzer);
-generator.generate(tree);
-
-std::cout
-    << "Syntaktická a sémantická analýza proběhla úspěšně: "
-    << filename << '\n';
-
-std::cout << "\nGenerovany PL/0 kod:\n";
-
-for (const auto& instruction : generator.instructions()) {
-    std::cout << codegen::toString(instruction) << '\n';
-}
-
-return 0;
+    codegen::CodeGenerator generator(analyzer);
+    generator.generate(tree);
+    
+    std::string outputFilename = filename;
+    const std::size_t extensionPosition = outputFilename.rfind(".jazyk");
+    
+    if (extensionPosition != std::string::npos &&
+        extensionPosition == outputFilename.size() - 6) {
+        outputFilename.replace(extensionPosition, 6, ".pl0");
+    } else {
+        outputFilename += ".pl0";
+    }
+    
+    std::ofstream outputFile(outputFilename);
+    
+    if (!outputFile) {
+        std::cerr
+            << "Nelze vytvorit vystupni soubor: "
+            << outputFilename << '\n';
+        return 2;
+    }
+    
+    for (const auto& instruction : generator.instructions()) {
+        outputFile << codegen::toString(instruction) << '\n';
+    }
+    
+    if (!outputFile) {
+        std::cerr << "Chyba pri zapisu vystupniho souboru.\n";
+        return 2;
+    }
+    
+    std::cout
+        << "Preklad probehl uspesne: "
+        << filename << " -> " << outputFilename << '\n';
+    
+    return 0;
 }
 

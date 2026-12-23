@@ -1,0 +1,7 @@
+celočíselná proměnná počet je 0
+
+procedura pozdrav
+    vypiš 42
+konec
+
+zavolej pozdrav

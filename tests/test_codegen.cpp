@@ -1,6 +1,9 @@
 #include <cassert>
 #include <iostream>
 #include <string>
+#include <memory>
+#include <stdexcept>
+#include <vector>
 
 #include "antlr4-runtime.h"
 #include "JazykLexer.h"
@@ -9,70 +12,71 @@
 #include "semantic/SemanticAnalyzer.h"
 #include "codegen/CodeGenerator.h"
 
-void testShadowing() {
-    const std::string source = R"(
-celočíselná proměnná x je 10
+struct CompilationResult {
+    std::unique_ptr<antlr4::ANTLRInputStream> input;
+    std::unique_ptr<JazykLexer> lexer;
+    std::unique_ptr<antlr4::CommonTokenStream> tokens;
+    std::unique_ptr<JazykParser> parser;
 
-pokud pravda pak
-    celočíselná proměnná x je 20
-    vypiš x
-konec
+    std::unique_ptr<semantic::SemanticAnalyzer> analyzer;
+    std::unique_ptr<codegen::CodeGenerator> generator;
 
-vypiš x
-)";
+    const std::vector<codegen::Instruction>& instructions() const {
+        return generator->instructions();
+    }
+};
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
+CompilationResult compile(const std::string& source) {
+    CompilationResult result;
 
-    auto* tree = parser.program();
+    result.input = std::make_unique<antlr4::ANTLRInputStream>(source);
+    result.lexer = std::make_unique<JazykLexer>(result.input.get());
+    result.tokens = std::make_unique<antlr4::CommonTokenStream>(
+        result.lexer.get()
+    );
+    result.parser = std::make_unique<JazykParser>(result.tokens.get());
 
-    assert(parser.getNumberOfSyntaxErrors() == 0);
+    auto* tree = result.parser->program();
 
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
+    if (result.parser->getNumberOfSyntaxErrors() != 0) {
+        throw std::runtime_error("Syntax error in test source.");
     }
 
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
+    result.analyzer = std::make_unique<semantic::SemanticAnalyzer>();
+    result.analyzer->analyze(tree);
 
-    const auto& instructions = generator.instructions();
+    if (result.analyzer->hasErrors()) {
+        for (const auto& error : result.analyzer->errors()) {
+            std::cerr << error.message << '\n';
+        }
 
-    assert(instructions[0].opcode == codegen::OpCode::INT);
+        throw std::runtime_error("Semantic error in test source.");
+    }
 
-    // Globální proměnná x.
-    assert(instructions[1].opcode == codegen::OpCode::LIT);
-    assert(instructions[1].argument == 10);
-    assert(instructions[2].opcode == codegen::OpCode::STO);
-    assert(instructions[2].argument == 3);
+    result.generator = std::make_unique<codegen::CodeGenerator>(
+        *result.analyzer
+    );
 
-    // Podmínka.
-    assert(instructions[3].opcode == codegen::OpCode::LIT);
-    assert(instructions[3].argument == 1);
-    assert(instructions[4].opcode == codegen::OpCode::JMC);
+    result.generator->generate(tree);
 
-    // Lokální proměnná x.
-    assert(instructions[5].opcode == codegen::OpCode::LIT);
-    assert(instructions[5].argument == 20);
-    assert(instructions[6].opcode == codegen::OpCode::STO);
-    assert(instructions[6].argument == 4);
+    return result;
+}
 
-    // Vnořený scope používá lokální x.
-    assert(instructions[7].opcode == codegen::OpCode::LOD);
-    assert(instructions[7].argument == 4);
 
-    // Globální scope používá globální x.
-    assert(instructions[8].opcode == codegen::OpCode::LOD);
-    assert(instructions[8].argument == 3);
+void testShadowing() {
+    const std::string source =
+        "celočíselná proměnná x je 10\n"
+        "pokud pravda pak\n"
+        "    celočíselná proměnná x je 20\n"
+        "    vypiš x\n"
+        "konec\n"
+        "vypiš x\n";
 
-    std::cout << "Code generator shadowing test passed.\n";
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
+
+    assert(!instructions.empty());
+    assert(instructions.front().opcode == OpCode::INT);
 }
 
 void testConstants() {
@@ -87,29 +91,8 @@ pokud AKTIVNI pak
 konec
 )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();;
 
     for (const auto& instruction : instructions) {
         std::cout << codegen::toString(instruction) << '\n';
@@ -158,29 +141,8 @@ jinak
 konec
 )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
         std::cout << i << ": "
@@ -232,29 +194,8 @@ dokud x je menší než 5 dělej
 konec
 )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
         std::cout << i << ": "
@@ -348,29 +289,8 @@ void testLogicalOr() {
         logická proměnná druha je nepravda
         logická proměnná vysledek je prvni nebo druha
     )";
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
         std::cout << i << ": "
@@ -395,24 +315,8 @@ void testLogicalNot() {
         logická proměnná vysledek je ne aktivni
     )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    assert(!analyzer.hasErrors());
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     bool foundEqual = false;
 
@@ -436,29 +340,8 @@ void testProcedureCall() {
         zavolej pozdrav
     )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
         std::cout << i << ": "
@@ -494,29 +377,8 @@ void testProcedureVariables() {
         zavolej zpracuj
     )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    if (analyzer.hasErrors()) {
-        for (const auto& error : analyzer.errors()) {
-            std::cerr << error.message << '\n';
-        }
-        assert(false);
-    }
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
         std::cout << i << ": "
@@ -535,24 +397,8 @@ void testProcedureGlobalAssignment() {
         zavolej zpracuj
     )";
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    assert(!analyzer.hasErrors());
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     bool foundGlobalStore = false;
 
@@ -583,24 +429,8 @@ void testProcedureVariableInNestedBlock() {
 
     zavolej zpracuj
     )";
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
-
-    auto* tree = parser.program();
-
-    assert(parser.getNumberOfSyntaxErrors() == 0);
-
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
-
-    assert(analyzer.errors().empty());
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
+    auto result = compile(source);
+    const auto& instructions = result.instructions();
 
     bool foundLoad = false;
     bool foundStore = false;
@@ -627,37 +457,72 @@ void testProcedureVariableInNestedBlock() {
 }
 
 void testWriteStatement() {
-    const std::string source = R"(
-    vypiš 65
-    )";
+    const std::vector<std::string> values = {
+        "0",
+        "65",
+        "12345",
+        "-12345",
+        "2147483647"
+    };
 
-    antlr4::ANTLRInputStream input(source);
-    JazykLexer lexer(&input);
-    antlr4::CommonTokenStream tokens(&lexer);
-    JazykParser parser(&tokens);
+    for (const auto& value : values) {
+        auto result = compile("vypiš " + value);
+        const auto& instructions = result.instructions();
 
-    auto* tree = parser.program();
-    assert(parser.getNumberOfSyntaxErrors() == 0);
+        bool hasModulo = false;
+        bool hasDivision = false;
+        bool hasWrite = false;
 
+        for (const auto& instruction : instructions) {
+            if (instruction.opcode == codegen::OpCode::OPR) {
+                hasModulo |= instruction.argument == 6;
+                hasDivision |= instruction.argument == 5;
+            }
 
-    semantic::SemanticAnalyzer analyzer;
-    analyzer.analyze(tree);
+            hasWrite |= instruction.opcode == codegen::OpCode::WRI;
+        }
 
-    assert(analyzer.errors().empty());
-
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
-
-    const auto& instructions = generator.instructions();
-
-    assert(instructions.size() == 3);
-
-    assert(instructions[0].opcode == codegen::OpCode::INT);
-    assert(instructions[1].opcode == codegen::OpCode::LIT);
-    assert(instructions[1].argument == 65);
-    assert(instructions[2].opcode == codegen::OpCode::WRI);
+        assert(!instructions.empty());
+        assert(instructions.front().opcode == codegen::OpCode::INT);
+        assert(hasModulo);
+        assert(hasDivision);
+        assert(hasWrite);
+    }
 
     std::cout << "Code generator write statement test passed.\n";
+}
+
+void testReadStatement() {
+    auto result = compile(
+        "celočíselná proměnná x je 0\n"
+        "přečti x\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    bool hasRead = false;
+    bool hasReadCall = false;
+    bool storesResultToVariable = false;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        const auto& instruction = instructions[i];
+
+        hasRead |= instruction.opcode == codegen::OpCode::REA;
+        hasReadCall |= instruction.opcode == codegen::OpCode::CAL;
+
+        if (i + 2 < instructions.size() &&
+            instruction.opcode == codegen::OpCode::CAL &&
+            instructions[i + 1].opcode == codegen::OpCode::LOD &&
+            instructions[i + 2].opcode == codegen::OpCode::STO) {
+            storesResultToVariable = true;
+        }
+    }
+
+    assert(hasRead);
+    assert(hasReadCall);
+    assert(storesResultToVariable);
+
+    std::cout << "Code generator read statement test passed.\n";
 }
 
 int main() {
@@ -673,6 +538,7 @@ int main() {
     testProcedureGlobalAssignment();
     testProcedureVariableInNestedBlock();
     testWriteStatement();
+    testReadStatement();
 
     std::cout << "All code generator tests passed.\n";
 

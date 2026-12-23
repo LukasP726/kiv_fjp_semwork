@@ -1,0 +1,7 @@
+procedura test
+    vypiš 123
+    vypiš 456
+konec
+
+zavolej test
+vypiš 789

@@ -33,11 +33,18 @@ private:
 
     int nextAddress_ = 3;
     int currentFrameAddress_ = 3;
+    int writeIntegerArgumentAddress_ = -1;
+    int writeIntegerProcedureAddress_ = -1;
+    int readIntegerResultAddress_ = -1;
+    int readIntegerProcedureAddress_ = -1;
+
+
     std::size_t currentProcedureScope_ = 0;
 
     std::vector<Instruction> instructions_;
     std::vector<std::pair<std::size_t, std::string>> pendingCalls_;
-
+    std::vector<std::size_t> pendingWriteCalls_;
+    std::vector<std::size_t> pendingReadCalls_;
 
     // Adresy proměnných podle jejich scope a názvu.
     std::unordered_map<
@@ -130,8 +137,17 @@ private:
         JazykParser::WriteStatementContext* ctx
     ) override;
 
+    std::any visitReadStatement(
+        JazykParser::ReadStatementContext* ctx
+    ) override;
+
     int allocateFrameSlot();
 
+    void generateIntegerOutput(int valueAddress);
+
+    void generateWriteIntegerProcedure();
+
+    void generateReadIntegerProcedure();
     
 };
 

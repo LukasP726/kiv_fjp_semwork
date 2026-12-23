@@ -163,7 +163,7 @@ JE_ROVNO            : 'je rovno';
 NENI_ROVNO          : 'není rovno';
 
 PLUS         : 'plus';
-MINUS        : 'mínus';
+MINUS        : 'mínus' | '-';
 KRAT         : 'krát';
 DELENO       : 'děleno';
 
