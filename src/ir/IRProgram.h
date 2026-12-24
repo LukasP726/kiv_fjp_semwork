@@ -13,6 +13,7 @@ struct IRProcedure {
     std::size_t scopeId;
 
     std::vector<IRInstruction> instructions;
+    std::vector<semantic::Type> registerTypes;
 
     VirtualRegister nextRegister = 0;
     Label nextLabel = 0;
@@ -44,6 +45,7 @@ public:
             name,
             scopeId,
             {},
+            {},
             0,
             0
         });
@@ -55,6 +57,7 @@ private:
     IRProcedure mainProcedure_{
         "<main>",
         0,
+        {},
         {},
         0,
         0

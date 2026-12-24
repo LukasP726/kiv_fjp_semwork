@@ -29,7 +29,7 @@ private:
     IRProgram program_;
     IRProcedure* currentProcedure_ = nullptr;
 
-    VirtualRegister allocateRegister();
+    VirtualRegister allocateRegister(semantic::Type type);
     Label allocateLabel();
 
     void emit(IRInstruction instruction);

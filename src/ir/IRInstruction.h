@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include "../semantic/Type.h"
 
@@ -29,6 +30,17 @@ struct LoadVariable {
 struct StoreVariable {
     SymbolRef symbol;
     VirtualRegister value;
+};
+
+
+struct PhiIncoming {
+    Label predecessor;
+    VirtualRegister value;
+};
+
+struct Phi {
+    VirtualRegister result;
+    std::vector<PhiIncoming> incoming;
 };
 
 enum class BinaryOperator {
@@ -81,6 +93,14 @@ struct WriteInteger {
     VirtualRegister value;
 };
 
+struct ReadCharacter {
+    VirtualRegister result;
+};
+
+struct WriteCharacter {
+    VirtualRegister value;
+};
+
 struct Call {
     std::string procedure;
 };
@@ -114,8 +134,11 @@ using IRInstruction = std::variant<
     LabelDefinition,
     ReadInteger,
     WriteInteger,
+    ReadCharacter,
+    WriteCharacter,
     Call,
-    Return
+    Return,
+    Phi 
 >;
 
 } // namespace ir

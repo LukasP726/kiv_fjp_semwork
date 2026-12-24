@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <string>
 #include <limits>
+#include <cstdint>
+#include <utility>
 
 namespace ir {
 
@@ -15,18 +17,33 @@ IRGenerator::IRGenerator(
 IRProgram IRGenerator::generate(
     JazykParser::ProgramContext* program
 ) {
+    if (program == nullptr) {
+        throw std::invalid_argument(
+            "IR generator dostal prazdny program"
+        );
+    }
+
     program_ = IRProgram{};
     currentProcedure_ = &program_.mainProcedure();
 
-    visit(program);
+    try {
+        visit(program);
+    } catch (...) {
+        currentProcedure_ = nullptr;
+        throw;
+    }
 
     currentProcedure_ = nullptr;
 
     return std::move(program_);
 }
 
-VirtualRegister IRGenerator::allocateRegister() {
-    return currentProcedure_->nextRegister++;
+VirtualRegister IRGenerator::allocateRegister(semantic::Type type) {
+    const VirtualRegister reg = currentProcedure_->nextRegister++;
+
+    currentProcedure_->registerTypes.push_back(type);
+
+    return reg;
 }
 
 Label IRGenerator::allocateLabel() {
@@ -34,6 +51,12 @@ Label IRGenerator::allocateLabel() {
 }
 
 void IRGenerator::emit(IRInstruction instruction) {
+    if (currentProcedure_ == nullptr) {
+        throw std::logic_error(
+            "IR instruction emitted without an active procedure"
+        );
+    }
+
     currentProcedure_->instructions.push_back(
         std::move(instruction)
     );
@@ -43,6 +66,24 @@ std::size_t IRGenerator::scopeIdFor(
     antlr4::ParserRuleContext* ctx
 ) const {
     return semanticAnalyzer_.scopeId(ctx);
+}
+
+std::any IRGenerator::visitProgram(
+    JazykParser::ProgramContext* ctx
+) {
+    // Nejprve vygenerujeme všechny procedury.
+    for (auto* procedure : ctx->procedureDeclaration()) {
+        visit(procedure);
+    }
+
+    // Poté vygenerujeme hlavní program.
+    currentProcedure_ = &program_.mainProcedure();
+
+    for (auto* statement : ctx->statement()) {
+        visit(statement);
+    }
+
+    return {};
 }
 
 std::any IRGenerator::visitExpression(
@@ -89,7 +130,7 @@ std::any IRGenerator::visitAdditive(
         }
 
         const VirtualRegister destination =
-            allocateRegister();
+        allocateRegister(semantic::Type::Integer);
 
         emit(BinaryOperation{
             operation,
@@ -142,7 +183,7 @@ std::any IRGenerator::visitMultiplicative(
         }
 
         const VirtualRegister destination =
-            allocateRegister();
+        allocateRegister(semantic::Type::Integer);
 
         emit(BinaryOperation{
             operation,
@@ -163,7 +204,7 @@ std::any IRGenerator::visitPrimary(
     if (ctx->INTEGER()) {
         const long long value = std::stoll(ctx->INTEGER()->getText());
 
-        const VirtualRegister result = allocateRegister();
+        const VirtualRegister result = allocateRegister(semantic::Type::Integer);
         emit(LoadConstant{result, value});
 
         return result;
@@ -191,7 +232,7 @@ std::any IRGenerator::visitPrimary(
                 );
             }
 
-            const VirtualRegister result = allocateRegister();
+            const VirtualRegister result = allocateRegister(symbol->type);
 
             if (const auto* integer =
                 std::get_if<long long>(&*symbol->constantValue)) {
@@ -209,7 +250,7 @@ std::any IRGenerator::visitPrimary(
         }
 
         if (symbol->kind == semantic::SymbolKind::Variable) {
-            const VirtualRegister result = allocateRegister();
+            const VirtualRegister result = allocateRegister(symbol->type);
 
             emit(LoadVariable{
                 result,
@@ -225,7 +266,8 @@ std::any IRGenerator::visitPrimary(
     }
 
     if (ctx->PRAVDA() || ctx->NEPRAVDA()) {
-        const VirtualRegister result = allocateRegister();
+        const VirtualRegister result =
+        allocateRegister(semantic::Type::Boolean);
 
         emit(LoadConstant{
             result,
@@ -258,11 +300,12 @@ std::any IRGenerator::visitUnary(
         ctx->unary()->primary()->INTEGER() &&
         ctx->unary()->primary()->INTEGER()->getText() == "2147483648") {
 
-        const VirtualRegister result = allocateRegister();
+        const VirtualRegister result =
+        allocateRegister(semantic::Type::Integer);
 
         emit(LoadConstant{
             result,
-            static_cast<long long>(std::numeric_limits<int>::min())
+            static_cast<long long>(std::numeric_limits<std::int32_t>::min())
         });
 
         return result;
@@ -271,23 +314,35 @@ std::any IRGenerator::visitUnary(
     const VirtualRegister operand =
         std::any_cast<VirtualRegister>(visit(ctx->unary()));
 
-    const VirtualRegister result = allocateRegister();
-
-    if (ctx->MINUS()) {
-        emit(UnaryOperation{
-            UnaryOperator::Negate,
-            result,
-            operand
-        });
-    } else if (ctx->NE()) {
-        emit(UnaryOperation{
-            UnaryOperator::LogicalNot,
-            result,
-            operand
-        });
-    }
-
-    return result;
+        if (ctx->MINUS()) {
+            const VirtualRegister result =
+            allocateRegister(semantic::Type::Integer);
+        
+            emit(UnaryOperation{
+                UnaryOperator::Negate,
+                result,
+                operand
+            });
+        
+            return result;
+        }
+        
+        if (ctx->NE()) {
+            const VirtualRegister result =
+            allocateRegister(semantic::Type::Boolean);
+        
+            emit(UnaryOperation{
+                UnaryOperator::LogicalNot,
+                result,
+                operand
+            });
+        
+            return result;
+        }
+        
+        throw std::runtime_error(
+            "Interni chyba IR generatoru: neznamy unarni operator"
+        );
 }
 
 std::any IRGenerator::visitComparison(
@@ -326,7 +381,8 @@ std::any IRGenerator::visitComparison(
         );
     }
 
-    const VirtualRegister result = allocateRegister();
+    const VirtualRegister result =
+    allocateRegister(semantic::Type::Boolean);
 
     emit(BinaryOperation{
         operation,
@@ -348,8 +404,16 @@ std::any IRGenerator::visitLogicalAnd(
         return visit(operands[0]);
     }
 
-    const VirtualRegister result = allocateRegister();
+    const VirtualRegister result =
+        allocateRegister(semantic::Type::Boolean);
 
+    const VirtualRegister trueValue =
+        allocateRegister(semantic::Type::Boolean);
+
+    const VirtualRegister falseValue =
+        allocateRegister(semantic::Type::Boolean);
+
+    const Label trueLabel = allocateLabel();
     const Label falseLabel = allocateLabel();
     const Label endLabel = allocateLabel();
 
@@ -357,19 +421,26 @@ std::any IRGenerator::visitLogicalAnd(
         const VirtualRegister value =
             std::any_cast<VirtualRegister>(visit(operand));
 
-        emit(JumpIfFalse{
-            value,
-            falseLabel
-        });
+        emit(JumpIfFalse{value, falseLabel});
     }
 
-    emit(LoadConstant{result, true});
+    emit(LabelDefinition{trueLabel});
+    emit(LoadConstant{trueValue, true});
     emit(Jump{endLabel});
 
     emit(LabelDefinition{falseLabel});
-    emit(LoadConstant{result, false});
+    emit(LoadConstant{falseValue, false});
+    emit(Jump{endLabel});
 
     emit(LabelDefinition{endLabel});
+
+    emit(Phi{
+        result,
+        {
+            {trueLabel, trueValue},
+            {falseLabel, falseValue}
+        }
+    });
 
     return result;
 }
@@ -383,9 +454,17 @@ std::any IRGenerator::visitLogicalOr(
         return visit(operands[0]);
     }
 
-    const VirtualRegister result = allocateRegister();
+    const VirtualRegister result =
+        allocateRegister(semantic::Type::Boolean);
+
+    const VirtualRegister trueValue =
+        allocateRegister(semantic::Type::Boolean);
+
+    const VirtualRegister falseValue =
+        allocateRegister(semantic::Type::Boolean);
 
     const Label trueLabel = allocateLabel();
+    const Label falseLabel = allocateLabel();
     const Label endLabel = allocateLabel();
 
     for (auto* operand : operands) {
@@ -399,31 +478,25 @@ std::any IRGenerator::visitLogicalOr(
         emit(LabelDefinition{nextOperand});
     }
 
-    emit(LoadConstant{result, false});
+    emit(LabelDefinition{falseLabel});
+    emit(LoadConstant{falseValue, false});
     emit(Jump{endLabel});
 
     emit(LabelDefinition{trueLabel});
-    emit(LoadConstant{result, true});
+    emit(LoadConstant{trueValue, true});
+    emit(Jump{endLabel});
 
     emit(LabelDefinition{endLabel});
 
+    emit(Phi{
+        result,
+        {
+            {falseLabel, falseValue},
+            {trueLabel, trueValue}
+        }
+    });
+
     return result;
-}
-
-std::any IRGenerator::visitProgram(
-    JazykParser::ProgramContext* ctx
-) {
-    for (auto* procedure : ctx->procedureDeclaration()) {
-        visit(procedure);
-    }
-
-    currentProcedure_ = &program_.mainProcedure();
-
-    for (auto* statement : ctx->statement()) {
-        visit(statement);
-    }
-
-    return {};
 }
 
 std::any IRGenerator::visitVariableDeclaration(
@@ -433,10 +506,10 @@ std::any IRGenerator::visitVariableDeclaration(
     const std::size_t scopeId = scopeIdFor(ctx);
 
     const semantic::Symbol* symbol =
-        semanticAnalyzer_.symbolTable().lookupFromScope(
-            name,
-            scopeId
-        );
+    semanticAnalyzer_.symbolTable().lookupInScope(
+        name,
+        scopeId
+    );
 
     if (!symbol || symbol->kind != semantic::SymbolKind::Variable) {
         throw std::runtime_error(

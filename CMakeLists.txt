@@ -65,6 +65,9 @@ add_executable(jazyk
     src/codegen/Instruction.cpp
     src/codegen/CodeGenerator.cpp
     src/ir/IRGenerator.cpp
+    src/ir/IRValidator.cpp
+    src/ir/IRLowering.cpp
+    src/backend/PL0Backend.cpp
     ${ANTLR_GENERATED_SOURCES}
 )
 
@@ -207,6 +210,7 @@ if(BUILD_TESTING)
         src/semantic/SemanticAnalyzer.cpp
         src/semantic/ConstantExpressionEvaluator.cpp
         src/ir/IRGenerator.cpp
+        src/ir/IRValidator.cpp
         ${ANTLR_GENERATED_SOURCES}
     )
 
@@ -228,6 +232,57 @@ if(BUILD_TESTING)
         COMMAND test_ir_generator
     )
 
+        # IR validator tests
+
+    add_executable(test_ir_validator
+        tests/test_ir_validator.cpp
+        src/ir/IRValidator.cpp
+    )
+
+    target_include_directories(test_ir_validator PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+
+    add_test(
+        NAME ir_validator
+        COMMAND test_ir_validator
+    )
+
+        # IR lowering tests
+
+    add_executable(test_ir_lowering
+        tests/test_ir_lowering.cpp
+        src/ir/IRLowering.cpp
+        src/ir/IRValidator.cpp
+    )
+
+    target_include_directories(test_ir_lowering PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+
+    add_test(
+        NAME ir_lowering
+        COMMAND test_ir_lowering
+    )
+
+
+    # PL/0 backend tests
+
+    add_executable(test_pl0_backend
+        tests/test_pl0_backend.cpp
+        src/backend/PL0Backend.cpp
+        src/codegen/Instruction.cpp
+        src/ir/IRValidator.cpp
+    )
+
+    target_include_directories(test_pl0_backend PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+
+    add_test(
+        NAME pl0_backend
+        COMMAND test_pl0_backend
+    )
 
 
 endif()

@@ -7,7 +7,13 @@
 #include "JazykLexer.h"
 #include "JazykParser.h"
 #include "semantic/SemanticAnalyzer.h"
-#include "codegen/CodeGenerator.h"
+
+#include "ir/IRGenerator.h"
+#include "ir/IRValidator.h"
+#include "ir/IRLowering.h"
+
+#include "backend/PL0Backend.h"
+#include "codegen/Instruction.h"
 
 class ErrorListener final : public antlr4::BaseErrorListener {
 public:
@@ -105,8 +111,37 @@ std::cout
     << "Syntaktická a sémantická analýza proběhla úspěšně: "
     << filename << '\n';
 
-    codegen::CodeGenerator generator(analyzer);
-    generator.generate(tree);
+    ir::IRGenerator irGenerator(analyzer);
+    ir::IRProgram program = irGenerator.generate(tree);
+
+    ir::IRValidator validator;
+
+    const auto originalErrors = validator.validate(program);
+
+    if (!originalErrors.empty()) {
+        for (const auto& error : originalErrors) {
+            std::cerr << "Chyba IR: " << error << '\n';
+        }
+
+        return 1;
+    }
+
+    ir::IRLowering lowering;
+    ir::IRProgram loweredProgram = lowering.lower(program);
+
+    const auto loweredErrors = validator.validate(loweredProgram);
+
+    if (!loweredErrors.empty()) {
+        for (const auto& error : loweredErrors) {
+            std::cerr << "Chyba po IR lowering: "
+                      << error << '\n';
+        }
+
+        return 1;
+    }
+
+    backend::PL0Backend backend;
+    const auto instructions = backend.generate(loweredProgram);
     
     std::string outputFilename = filename;
     const std::size_t extensionPosition = outputFilename.rfind(".jazyk");
@@ -127,7 +162,7 @@ std::cout
         return 2;
     }
     
-    for (const auto& instruction : generator.instructions()) {
+    for (const auto& instruction : instructions) {
         outputFile << codegen::toString(instruction) << '\n';
     }
     

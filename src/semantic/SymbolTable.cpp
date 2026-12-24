@@ -172,6 +172,27 @@ std::size_t SymbolTable::frameOwnerScopeId(
     return scope->id;
 }
 
+const Symbol* SymbolTable::lookupInScope(
+    const std::string& name,
+    std::size_t scopeId
+) const {
+    for (const auto& scope : scopes_) {
+        if (scope->id != scopeId) {
+            continue;
+        }
+
+        const auto it = scope->symbols.find(name);
+
+        if (it == scope->symbols.end()) {
+            return nullptr;
+        }
+
+        return &it->second;
+    }
+
+    return nullptr;
+}
+
 } // namespace semantic
 
 

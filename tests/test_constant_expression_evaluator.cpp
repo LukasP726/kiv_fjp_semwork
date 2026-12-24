@@ -7,6 +7,7 @@
 #include "JazykParser.h"
 #include "semantic/ConstantExpressionEvaluator.h"
 #include <limits>
+#include <cstdint>
 
 class TestErrorListener final : public antlr4::BaseErrorListener {
 public:
@@ -251,6 +252,34 @@ int main() {
         "mínus mínus 42",
         ConstantEvaluationStatus::Constant,
         semantic::ConstantValue{42}
+    );
+
+    test(
+        "Negation of INT32_MIN",
+        "mínus 2147483648",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{
+            static_cast<long long>(std::numeric_limits<std::int32_t>::min())
+        }
+    );
+    
+    test(
+        "Double negation of INT32_MIN",
+        "mínus mínus 2147483648",
+        ConstantEvaluationStatus::Error
+    );
+    
+    test(
+        "Negation below INT32_MIN",
+        "mínus 2147483649",
+        ConstantEvaluationStatus::Error
+    );
+    
+    test(
+        "Negation of INT32_MAX",
+        "mínus 2147483647",
+        ConstantEvaluationStatus::Constant,
+        semantic::ConstantValue{-2147483647LL}
     );
     
     test(

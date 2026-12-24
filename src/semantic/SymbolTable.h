@@ -46,6 +46,11 @@ public:
         std::size_t scopeId
     ) const;
 
+    const Symbol* lookupInScope(
+        const std::string& name,
+        std::size_t scopeId
+    ) const;
+
     std::size_t frameOwnerScopeId(std::size_t scopeId) const;
 
 private:

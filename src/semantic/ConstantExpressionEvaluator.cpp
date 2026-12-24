@@ -6,6 +6,8 @@
 #include <climits>
 #include <variant>
 #include <limits>
+#include <cstdint>
+
 
 namespace semantic {
 
@@ -422,17 +424,20 @@ std::any ConstantExpressionEvaluator::visitUnary(
         const long long value =
             std::get<long long>(*operand.value);
 
-        if (value == LLONG_MIN) {
+            const long long result = -value;
+
+        if (result < std::numeric_limits<std::int32_t>::min() ||
+            result > std::numeric_limits<std::int32_t>::max()) {
             return ConstantEvaluationResult{
                 ConstantEvaluationStatus::Error,
                 std::nullopt,
                 "Preteceni pri aplikaci unarniho minusu."
             };
         }
-
+        
         return ConstantEvaluationResult{
             ConstantEvaluationStatus::Constant,
-            ConstantValue{-value},
+            ConstantValue{result},
             std::nullopt
         };
     }

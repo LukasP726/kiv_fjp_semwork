@@ -4,6 +4,11 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
+#include <unordered_set>
+#include <unordered_map>
+#include <type_traits>
+#include <cstdint>
+#include <limits>
 
 #include "antlr4-runtime.h"
 #include "JazykLexer.h"
@@ -13,6 +18,7 @@
 #include "ir/IRGenerator.h"
 #include "ir/IRProgram.h"
 #include "ir/IRInstruction.h"
+#include "ir/IRValidator.h"
 
 struct CompilationResult {
     std::unique_ptr<antlr4::ANTLRInputStream> input;
@@ -55,7 +61,20 @@ CompilationResult compile(const std::string& source) {
 
     ir::IRGenerator generator(*result.analyzer);
     result.irProgram = generator.generate(tree);
-
+    
+    ir::IRValidator validator;
+    const auto errors = validator.validate(result.irProgram);
+    
+    if (!errors.empty()) {
+        std::string message = "Generated IR is invalid:";
+    
+        for (const auto& error : errors) {
+            message += "\n- " + error;
+        }
+    
+        throw std::runtime_error(message);
+    }
+    
     return result;
 }
 
@@ -590,6 +609,696 @@ void testComparisonOperators() {
     assert(foundGreaterEqual);
 }
 
+void assertValidControlFlow(const ir::IRProcedure& procedure) {
+    std::vector<ir::Label> definitions;
+    std::vector<ir::Label> targets;
+
+    for (const auto& instruction : procedure.instructions) {
+        if (const auto* label =
+                std::get_if<ir::LabelDefinition>(&instruction)) {
+            definitions.push_back(label->label);
+        }
+
+        if (const auto* jump =
+                std::get_if<ir::Jump>(&instruction)) {
+            targets.push_back(jump->target);
+        }
+
+        if (const auto* jump =
+                std::get_if<ir::JumpIfFalse>(&instruction)) {
+            targets.push_back(jump->target);
+        }
+    }
+
+    // Každý label musí být definován právě jednou.
+    for (std::size_t i = 0; i < definitions.size(); ++i) {
+        for (std::size_t j = i + 1; j < definitions.size(); ++j) {
+            assert(definitions[i] != definitions[j]);
+        }
+    }
+
+    // Každý skok musí odkazovat na existující label.
+    for (const ir::Label target : targets) {
+        std::size_t count = 0;
+
+        for (const ir::Label definition : definitions) {
+            if (definition == target) {
+                ++count;
+            }
+        }
+
+        assert(count == 1);
+    }
+}
+
+void testControlFlowIntegrity() {
+    auto result = compile(
+        "logická proměnná x je pravda\n"
+        "logická proměnná y je nepravda\n"
+        "pokud x a (y nebo ne x) pak\n"
+        "    x je ne x\n"
+        "jinak\n"
+        "    x je y\n"
+        "konec\n"
+        "dokud x nebo y dělej\n"
+        "    x je ne x\n"
+        "konec\n"
+    );
+
+    assertValidControlFlow(result.irProgram.mainProcedure());
+
+    for (const auto& procedure : result.irProgram.procedures()) {
+        assertValidControlFlow(procedure);
+    }
+}
+
+void testProcedureIsolation() {
+    auto result = compile(
+        "procedura prvni\n"
+        "    celočíselná proměnná x je 10\n"
+        "    pokud pravda pak\n"
+        "        x je 20\n"
+        "    konec\n"
+        "konec\n"
+        "procedura druha\n"
+        "    celočíselná proměnná y je 30\n"
+        "    dokud nepravda dělej\n"
+        "        y je 40\n"
+        "    konec\n"
+        "konec\n"
+        "celočíselná proměnná z je 50\n"
+        "zavolej prvni\n"
+        "zavolej druha\n"
+    );
+
+    const auto& procedures = result.irProgram.procedures();
+    const auto& main = result.irProgram.mainProcedure();
+
+    assert(procedures.size() == 2);
+
+    assert(procedures[0].name == "prvni");
+    assert(procedures[1].name == "druha");
+
+    // Každá procedura má vlastní číslování registrů a labelů.
+    assert(procedures[0].nextRegister > 0);
+    assert(procedures[1].nextRegister > 0);
+    assert(procedures[0].nextLabel > 0);
+    assert(procedures[1].nextLabel > 0);
+
+    // Generování procedur nesmí způsobit ztrátu hlavního programu.
+    assert(main.nextRegister > 0);
+
+    // Každá procedura musí končit návratem.
+    for (const auto& procedure : procedures) {
+        assert(std::holds_alternative<ir::Return>(
+            procedure.instructions.back()
+        ));
+    }
+
+    // Volání procedur musí být v hlavním programu.
+    int callCount = 0;
+
+    for (const auto& instruction : main.instructions) {
+        if (std::holds_alternative<ir::Call>(instruction)) {
+            ++callCount;
+        }
+    }
+
+    assert(callCount == 2);
+
+    // Řízení toku musí být validní v každé proceduře samostatně.
+    for (const auto& procedure : procedures) {
+        assertValidControlFlow(procedure);
+    }
+
+    assertValidControlFlow(main);
+}
+
+void testForwardAndRecursiveProcedureCalls() {
+    auto result = compile(
+        "procedura prvni\n"
+        "    zavolej druha\n"
+        "konec\n"
+        "procedura druha\n"
+        "    zavolej druha\n"
+        "konec\n"
+        "zavolej prvni\n"
+    );
+
+    const auto& procedures = result.irProgram.procedures();
+    const auto& main = result.irProgram.mainProcedure();
+
+    assert(procedures.size() == 2);
+
+    // První procedura volá později definovanou druhou proceduru.
+    assert(procedures[0].name == "prvni");
+
+    const auto* forwardCall =
+        std::get_if<ir::Call>(&procedures[0].instructions[0]);
+
+    assert(forwardCall != nullptr);
+    assert(forwardCall->procedure == "druha");
+
+    // Druhá procedura volá sama sebe.
+    assert(procedures[1].name == "druha");
+
+    const auto* recursiveCall =
+        std::get_if<ir::Call>(&procedures[1].instructions[0]);
+
+    assert(recursiveCall != nullptr);
+    assert(recursiveCall->procedure == "druha");
+
+    // Hlavní program volá první proceduru.
+    assert(main.instructions.size() == 1);
+
+    const auto* mainCall =
+        std::get_if<ir::Call>(&main.instructions[0]);
+
+    assert(mainCall != nullptr);
+    assert(mainCall->procedure == "prvni");
+}
+
+void testProcedureVariableScopes() {
+    auto result = compile(
+        "procedura moje_procedura\n"
+        "    celočíselná proměnná lokalni je 20\n"
+        "    lokalni je globalni plus 1\n"
+        "    globalni je lokalni\n"
+        "konec\n"
+        "celočíselná proměnná globalni je 10\n"
+        "zavolej moje_procedura\n"
+    );
+
+    const auto& main = result.irProgram.mainProcedure();
+    const auto& procedure = result.irProgram.procedures().at(0);
+
+    assert(procedure.name == "moje_procedura");
+
+    std::size_t globalScope = 0;
+    std::size_t localScope = 0;
+    bool foundGlobalDeclaration = false;
+    bool foundLocalDeclaration = false;
+
+    for (const auto& instruction : main.instructions) {
+        if (const auto* declaration =
+                std::get_if<ir::DeclareVariable>(&instruction)) {
+            if (declaration->symbol.name == "globalni") {
+                globalScope = declaration->symbol.scopeId;
+                foundGlobalDeclaration = true;
+            }
+        }
+    }
+
+    for (const auto& instruction : procedure.instructions) {
+        if (const auto* declaration =
+                std::get_if<ir::DeclareVariable>(&instruction)) {
+            if (declaration->symbol.name == "lokalni") {
+                localScope = declaration->symbol.scopeId;
+                foundLocalDeclaration = true;
+            }
+        }
+    }
+
+    assert(foundGlobalDeclaration);
+    assert(foundLocalDeclaration);
+    assert(globalScope != localScope);
+
+    bool loadedGlobal = false;
+    bool loadedLocal = false;
+    bool storedGlobal = false;
+    bool storedLocal = false;
+
+    for (const auto& instruction : procedure.instructions) {
+        if (const auto* load =
+                std::get_if<ir::LoadVariable>(&instruction)) {
+            if (load->symbol.name == "globalni") {
+                assert(load->symbol.scopeId == globalScope);
+                loadedGlobal = true;
+            }
+
+            if (load->symbol.name == "lokalni") {
+                assert(load->symbol.scopeId == localScope);
+                loadedLocal = true;
+            }
+        }
+
+        if (const auto* store =
+                std::get_if<ir::StoreVariable>(&instruction)) {
+            if (store->symbol.name == "globalni") {
+                assert(store->symbol.scopeId == globalScope);
+                storedGlobal = true;
+            }
+
+            if (store->symbol.name == "lokalni") {
+                assert(store->symbol.scopeId == localScope);
+                storedLocal = true;
+            }
+        }
+    }
+
+    assert(loadedGlobal);
+    assert(loadedLocal);
+    assert(storedGlobal);
+    assert(storedLocal);
+}
+
+void testMutualProcedureRecursion() {
+    auto result = compile(
+        "procedura prvni\n"
+        "    zavolej druha\n"
+        "konec\n"
+        "procedura druha\n"
+        "    zavolej prvni\n"
+        "konec\n"
+    );
+
+    const auto& procedures = result.irProgram.procedures();
+
+    assert(procedures.size() == 2);
+
+    assert(procedures[0].name == "prvni");
+    assert(procedures[1].name == "druha");
+
+    const auto* firstCall =
+        std::get_if<ir::Call>(&procedures[0].instructions[0]);
+
+    const auto* secondCall =
+        std::get_if<ir::Call>(&procedures[1].instructions[0]);
+
+    assert(firstCall != nullptr);
+    assert(firstCall->procedure == "druha");
+
+    assert(secondCall != nullptr);
+    assert(secondCall->procedure == "prvni");
+
+    assert(std::holds_alternative<ir::Return>(
+        procedures[0].instructions.back()
+    ));
+
+    assert(std::holds_alternative<ir::Return>(
+        procedures[1].instructions.back()
+    ));
+}
+
+void assertValidRegisters(const ir::IRProcedure& procedure) {
+    std::unordered_set<ir::VirtualRegister> defined;
+
+    auto requireDefined = [&](ir::VirtualRegister reg) {
+        assert(defined.count(reg) == 1);
+    };
+
+    for (const auto& instruction : procedure.instructions) {
+        std::visit([&](const auto& op) {
+            using T = std::decay_t<decltype(op)>;
+
+            if constexpr (std::is_same_v<T, ir::LoadConstant> ||
+                          std::is_same_v<T, ir::LoadVariable>) {
+                assert(defined.insert(op.result).second);
+            } else if constexpr (std::is_same_v<T, ir::StoreVariable>) {
+                requireDefined(op.value);
+            } else if constexpr (std::is_same_v<T, ir::CopyValue>) {
+                requireDefined(op.source);
+                assert(defined.insert(op.destination).second);
+            } else if constexpr (std::is_same_v<T, ir::BinaryOperation>) {
+                requireDefined(op.left);
+                requireDefined(op.right);
+                assert(defined.insert(op.result).second);
+            } else if constexpr (std::is_same_v<T, ir::UnaryOperation>) {
+                requireDefined(op.operand);
+                assert(defined.insert(op.result).second);
+            } else if constexpr (std::is_same_v<T, ir::JumpIfFalse>) {
+                requireDefined(op.condition);
+            } else if constexpr (std::is_same_v<T, ir::WriteInteger>) {
+                requireDefined(op.value);
+            }
+        }, instruction);
+    }
+}
+
+void testVirtualRegisterIntegrity() {
+    auto result = compile(
+        "celočíselná proměnná x je 10\n"
+        "celočíselná proměnná y je 20\n"
+        "x je x plus y krát 2\n"
+        "pokud x je větší než y pak\n"
+        "    y je x mínus 1\n"
+        "jinak\n"
+        "    y je 0\n"
+        "konec\n"
+        "dokud y je větší než 0 dělej\n"
+        "    y je y mínus 1\n"
+        "konec\n"
+        "vypiš y\n"
+    );
+
+    assertValidRegisters(result.irProgram.mainProcedure());
+
+    for (const auto& procedure : result.irProgram.procedures()) {
+        assertValidRegisters(procedure);
+    }
+}
+
+void assertSequentialRegisters(const ir::IRProcedure& procedure) {
+    std::unordered_set<ir::VirtualRegister> registers;
+
+    for (const auto& instruction : procedure.instructions) {
+        std::visit([&](const auto& op) {
+            using T = std::decay_t<decltype(op)>;
+
+            if constexpr (
+                std::is_same_v<T, ir::LoadConstant> ||
+                std::is_same_v<T, ir::LoadVariable> ||
+                std::is_same_v<T, ir::BinaryOperation> ||
+                std::is_same_v<T, ir::UnaryOperation>
+            ) {
+                registers.insert(op.result);
+            } else if constexpr (std::is_same_v<T, ir::CopyValue>) {
+                registers.insert(op.destination);
+            }
+        }, instruction);
+    }
+
+    assert(registers.size() == procedure.nextRegister);
+
+    for (ir::VirtualRegister i = 0; i < procedure.nextRegister; ++i) {
+        assert(registers.count(i) == 1);
+    }
+}
+
+void testSequentialRegisterAllocation() {
+    auto result = compile(
+        "procedura prvni\n"
+        "    celočíselná proměnná x je 10\n"
+        "    x je x plus 1\n"
+        "konec\n"
+        "procedura druha\n"
+        "    celočíselná proměnná y je 20\n"
+        "    y je y krát 2\n"
+        "konec\n"
+        "celočíselná proměnná z je 30\n"
+        "z je z plus 5\n"
+    );
+
+    const auto& main = result.irProgram.mainProcedure();
+    const auto& procedures = result.irProgram.procedures();
+
+    assert(procedures.size() == 2);
+
+    assertSequentialRegisters(main);
+    assertSequentialRegisters(procedures[0]);
+    assertSequentialRegisters(procedures[1]);
+
+    // Každá procedura má vlastní číslování registrů od nuly.
+    assert(procedures[0].nextRegister > 0);
+    assert(procedures[1].nextRegister > 0);
+    assert(main.nextRegister > 0);
+}
+
+void testVariableDeclarationIntegrity() {
+    auto result = compile(
+        "procedura prvni\n"
+        "    celočíselná proměnná lokalni je 20\n"
+        "    lokalni je lokalni plus 1\n"
+        "konec\n"
+        "celočíselná proměnná globalni je 10\n"
+    );
+
+    auto checkProcedure = [](const ir::IRProcedure& procedure) {
+        std::unordered_map<
+            std::size_t,
+            std::unordered_set<std::string>
+        > declarations;
+
+        std::unordered_map<std::string, std::size_t> initializationCounts;
+
+        for (const auto& instruction : procedure.instructions) {
+            if (const auto* declaration =
+                    std::get_if<ir::DeclareVariable>(&instruction)) {
+                const auto& symbol = declaration->symbol;
+
+                assert(
+                    declarations[symbol.scopeId].insert(symbol.name).second
+                );
+            }
+
+            if (const auto* store =
+                    std::get_if<ir::StoreVariable>(&instruction)) {
+                ++initializationCounts[
+                    std::to_string(store->symbol.scopeId) + ":" +
+                    store->symbol.name
+                ];
+            }
+        }
+
+        for (const auto& scope : declarations) {
+            for (const auto& name : scope.second) {
+                const std::string key =
+                    std::to_string(scope.first) + ":" + name;
+
+                assert(initializationCounts[key] >= 1);
+            }
+        }
+    };
+
+    checkProcedure(result.irProgram.mainProcedure());
+
+    for (const auto& procedure : result.irProgram.procedures()) {
+        checkProcedure(procedure);
+    }
+}
+
+void assertValidRegisterTypes(const ir::IRProcedure& procedure) {
+    assert(procedure.registerTypes.size() == procedure.nextRegister);
+
+    for (const auto type : procedure.registerTypes) {
+        assert(
+            type == semantic::Type::Integer ||
+            type == semantic::Type::Boolean
+        );
+    }
+}
+
+void testRegisterTypes() {
+    auto result = compile(
+        "celočíselná proměnná x je 10\n"
+        "logická proměnná podminka je pravda\n"
+        "x je x plus 5\n"
+        "podminka je ne podminka\n"
+        "pokud x je větší než 0 a podminka pak\n"
+        "    x je x mínus 1\n"
+        "konec\n"
+    );
+
+    const auto& main = result.irProgram.mainProcedure();
+
+    assertValidRegisterTypes(main);
+
+    bool foundInteger = false;
+    bool foundBoolean = false;
+
+    for (const auto type : main.registerTypes) {
+        foundInteger |= type == semantic::Type::Integer;
+        foundBoolean |= type == semantic::Type::Boolean;
+    }
+
+    assert(foundInteger);
+    assert(foundBoolean);
+}
+
+void testOperationRegisterTypes() {
+    auto result = compile(
+        "celočíselná proměnná x je 10\n"
+        "celočíselná proměnná y je 5\n"
+        "logická proměnná podminka je pravda\n"
+        "x je x plus y\n"
+        "podminka je x je větší než y\n"
+        "podminka je ne podminka\n"
+        "vypiš x\n"
+    );
+
+    const auto& procedure = result.irProgram.mainProcedure();
+    const auto& types = procedure.registerTypes;
+
+    for (const auto& instruction : procedure.instructions) {
+        std::visit([&](const auto& op) {
+            using T = std::decay_t<decltype(op)>;
+
+            if constexpr (std::is_same_v<T, ir::BinaryOperation>) {
+                const bool comparison =
+                    op.op == ir::BinaryOperator::Equal ||
+                    op.op == ir::BinaryOperator::NotEqual ||
+                    op.op == ir::BinaryOperator::LessThan ||
+                    op.op == ir::BinaryOperator::LessEqual ||
+                    op.op == ir::BinaryOperator::GreaterThan ||
+                    op.op == ir::BinaryOperator::GreaterEqual;
+
+                const auto expected = comparison
+                    ? semantic::Type::Boolean
+                    : semantic::Type::Integer;
+
+                assert(types.at(op.result) == expected);
+            } else if constexpr (std::is_same_v<T, ir::UnaryOperation>) {
+                const auto expected =
+                    op.op == ir::UnaryOperator::Negate
+                        ? semantic::Type::Integer
+                        : semantic::Type::Boolean;
+
+                assert(types.at(op.result) == expected);
+            } else if constexpr (std::is_same_v<T, ir::JumpIfFalse>) {
+                assert(types.at(op.condition) == semantic::Type::Boolean);
+            } else if constexpr (std::is_same_v<T, ir::WriteInteger>) {
+                assert(types.at(op.value) == semantic::Type::Integer);
+            }
+        }, instruction);
+    }
+}
+
+void testOperationOperandTypes() {
+    auto result = compile(
+        "celočíselná proměnná x je 10\n"
+        "celočíselná proměnná y je 5\n"
+        "logická proměnná podminka je pravda\n"
+        "x je x plus y\n"
+        "x je x krát 2\n"
+        "podminka je x je větší než y\n"
+        "podminka je ne podminka\n"
+    );
+
+    const auto& procedure = result.irProgram.mainProcedure();
+    const auto& types = procedure.registerTypes;
+
+    for (const auto& instruction : procedure.instructions) {
+        std::visit([&](const auto& op) {
+            using T = std::decay_t<decltype(op)>;
+
+            if constexpr (std::is_same_v<T, ir::BinaryOperation>) {
+                const bool comparison =
+                    op.op == ir::BinaryOperator::Equal ||
+                    op.op == ir::BinaryOperator::NotEqual ||
+                    op.op == ir::BinaryOperator::LessThan ||
+                    op.op == ir::BinaryOperator::LessEqual ||
+                    op.op == ir::BinaryOperator::GreaterThan ||
+                    op.op == ir::BinaryOperator::GreaterEqual;
+
+                assert(
+                    types.at(op.left) == semantic::Type::Integer
+                );
+
+                assert(
+                    types.at(op.right) == semantic::Type::Integer
+                );
+
+                assert(
+                    types.at(op.result) ==
+                    (comparison
+                        ? semantic::Type::Boolean
+                        : semantic::Type::Integer)
+                );
+            } else if constexpr (
+                std::is_same_v<T, ir::UnaryOperation>
+            ) {
+                const auto expectedOperand =
+                    op.op == ir::UnaryOperator::Negate
+                        ? semantic::Type::Integer
+                        : semantic::Type::Boolean;
+
+                assert(types.at(op.operand) == expectedOperand);
+            } else if constexpr (std::is_same_v<T, ir::CopyValue>) {
+                assert(
+                    types.at(op.destination) == types.at(op.source)
+                );
+            }
+        }, instruction);
+    }
+}
+
+void testConstantRegisterTypes() {
+    auto result = compile(
+        "celočíselná proměnná x je 42\n"
+        "logická proměnná podminka je pravda\n"
+        "x je 100\n"
+        "podminka je nepravda\n"
+    );
+
+    const auto& procedure = result.irProgram.mainProcedure();
+
+    for (const auto& instruction : procedure.instructions) {
+        const auto* constant =
+            std::get_if<ir::LoadConstant>(&instruction);
+
+        if (constant == nullptr) {
+            continue;
+        }
+
+        const auto registerType =
+            procedure.registerTypes.at(constant->result);
+
+        if (std::holds_alternative<long long>(constant->value)) {
+            assert(registerType == semantic::Type::Integer);
+        } else if (std::holds_alternative<bool>(constant->value)) {
+            assert(registerType == semantic::Type::Boolean);
+        } else {
+            assert(false && "Unexpected constant type");
+        }
+    }
+}
+
+
+void testIntegerLiteralBoundaries() {
+    // INT32_MIN musí být platná hodnota.
+    auto minimum = compile(
+        "celočíselná proměnná x je mínus 2147483648\n"
+    );
+
+    bool foundMinimum = false;
+
+    for (const auto& instruction : minimum.instructions()) {
+        const auto* constant =
+            std::get_if<ir::LoadConstant>(&instruction);
+
+        if (constant == nullptr) {
+            continue;
+        }
+
+        const auto* value =
+            std::get_if<long long>(&constant->value);
+
+        if (value != nullptr &&
+            *value == std::numeric_limits<std::int32_t>::min()) {
+            foundMinimum = true;
+        }
+    }
+
+    assert(foundMinimum);
+
+    // Kladná hodnota 2147483648 musí být odmítnuta.
+    bool rejectedPositiveOverflow = false;
+
+    try {
+        compile(
+            "celočíselná proměnná x je 2147483648\n"
+        );
+    } catch (const std::runtime_error&) {
+        rejectedPositiveOverflow = true;
+    }
+
+    assert(rejectedPositiveOverflow);
+
+    // Hodnota -2147483649 musí být odmítnuta.
+    bool rejectedNegativeOverflow = false;
+
+    try {
+        compile(
+            "celočíselná proměnná x je mínus 2147483649\n"
+        );
+    } catch (const std::runtime_error&) {
+        rejectedNegativeOverflow = true;
+    }
+
+    assert(rejectedNegativeOverflow);
+}
+
+
 int main() {
     testArithmeticExpression();
     testLogicalAnd();
@@ -603,6 +1312,20 @@ int main() {
     testUnaryAndArithmeticOperators();
     testLogicalNegation();
     testComparisonOperators();
+    testControlFlowIntegrity();
+    testProcedureIsolation();
+    testForwardAndRecursiveProcedureCalls();
+    testProcedureVariableScopes();
+    testMutualProcedureRecursion();
+    testVirtualRegisterIntegrity();
+    testSequentialRegisterAllocation();
+    testVariableDeclarationIntegrity();
+    testRegisterTypes();
+    testOperationRegisterTypes();
+    testOperationOperandTypes();
+    testConstantRegisterTypes();
+    testIntegerLiteralBoundaries();
+
 
     std::cout << "All IR generator tests passed.\n";
 
