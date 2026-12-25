@@ -67,6 +67,8 @@ add_executable(jazyk
     src/ir/IRGenerator.cpp
     src/ir/IRValidator.cpp
     src/ir/IRLowering.cpp
+    src/ir/IRLoweringContext.cpp
+    src/ir/IRReadIntegerLowering.cpp
     src/backend/PL0Backend.cpp
     ${ANTLR_GENERATED_SOURCES}
 )
@@ -253,6 +255,8 @@ if(BUILD_TESTING)
     add_executable(test_ir_lowering
         tests/test_ir_lowering.cpp
         src/ir/IRLowering.cpp
+        src/ir/IRLoweringContext.cpp
+        src/ir/IRReadIntegerLowering.cpp
         src/ir/IRValidator.cpp
     )
 

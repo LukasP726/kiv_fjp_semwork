@@ -4,6 +4,8 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include "IRLoweringContext.h"
+#include "IRReadIntegerLowering.h"
 
 namespace ir {
 
@@ -38,391 +40,112 @@ IRProgram IRLowering::lower(const IRProgram& program) const {
 }
 
 void IRLowering::lowerProcedure(IRProcedure& procedure) const {
+    IRLoweringContext context(procedure);
+
     std::vector<IRInstruction> original =
         std::move(procedure.instructions);
 
     procedure.instructions.clear();
 
-    std::unordered_set<std::string> usedNames;
-
-    for (const auto& instruction : original) {
-        if (const auto* declaration =
-                std::get_if<DeclareVariable>(&instruction)) {
-            usedNames.insert(declaration->symbol.name);
-        }
-    }
-
-    std::size_t temporaryIndex = 0;
-
-    const auto createTemporary = [&]() {
-        std::string name;
-
-        do {
-            name = "__ir_lowering_temp_" +
-                std::to_string(temporaryIndex++);
-        } while (usedNames.find(name) != usedNames.end());
-
-        usedNames.insert(name);
-
-        return SymbolRef{
-            procedure.scopeId,
-            std::move(name)
-        };
-    };
-
-    const auto constant = [&](long long value) {
-        const VirtualRegister result =
-            allocateRegister(procedure, semantic::Type::Integer);
-
-        emit(
-            procedure,
-            LoadConstant{result, value}
-        );
-
-        return result;
-    };
-
-    const auto load = [&](const SymbolRef& symbol) {
-        const VirtualRegister result =
-            allocateRegister(procedure, semantic::Type::Integer);
-
-        emit(
-            procedure,
-            LoadVariable{result, symbol}
-        );
-
-        return result;
-    };
-
-    const auto loadBoolean = [&](const SymbolRef& symbol) {
-        const VirtualRegister result =
-            allocateRegister(
-                procedure,
-                semantic::Type::Boolean
-            );
-    
-        emit(
-            procedure,
-            LoadVariable{result, symbol}
-        );
-    
-        return result;
-    };
-
-    const auto store = [&](
-        const SymbolRef& symbol,
-        VirtualRegister value
-    ) {
-        emit(
-            procedure,
-            StoreVariable{symbol, value}
-        );
-    };
-
-    const auto binary = [&](
-        BinaryOperator op,
-        VirtualRegister left,
-        VirtualRegister right,
-        semantic::Type type = semantic::Type::Integer
-    ) {
-        const VirtualRegister result =
-            allocateRegister(procedure, type);
-
-        emit(
-            procedure,
-            BinaryOperation{
-                op,
-                result,
-                left,
-                right
-            }
-        );
-
-        return result;
-    };
-
-    const auto negate = [&](VirtualRegister operand) {
-        const VirtualRegister result =
-            allocateRegister(procedure, semantic::Type::Integer);
-
-        emit(
-            procedure,
-            UnaryOperation{
-                UnaryOperator::Negate,
-                result,
-                operand
-            }
-        );
-
-        return result;
-    };
-
-    const auto writeCharacter = [&](VirtualRegister value) {
-        emit(
-            procedure,
-            WriteCharacter{value}
-        );
-    };
-    
-    const auto readCharacter = [&]() {
-        const VirtualRegister result =
-            allocateRegister(
-                procedure,
-                semantic::Type::Integer
-            );
-    
-        emit(
-            procedure,
-            ReadCharacter{result}
-        );
-    
-        return result;
-    };
-    
-    const auto booleanConstant = [&](bool value) {
-        const VirtualRegister result =
-            allocateRegister(
-                procedure,
-                semantic::Type::Boolean
-            );
-    
-        emit(
-            procedure,
-            LoadConstant{result, value}
-        );
-    
-        return result;
-    };
-    
-    const auto jumpIfFalse = [&](
-        VirtualRegister condition,
-        Label target
-    ) {
-        emit(
-            procedure,
-            JumpIfFalse{
-                condition,
-                target
-            }
-        );
-    };
-    
-    const auto jump = [&](Label target) {
-        emit(
-            procedure,
-            Jump{target}
-        );
-    };
-    
-    const auto defineLabel = [&](Label label) {
-        emit(
-            procedure,
-            LabelDefinition{label}
-        );
-    };
-
-    const auto emitRuntimeError = [&]() {
-        const VirtualRegister one = constant(1);
-        const VirtualRegister zero = constant(0);
-    
-        binary(
-            BinaryOperator::Divide,
-            one,
-            zero
-        );
-    };
-
     for (const auto& instruction : original) {
         if (const auto* read =
-                std::get_if<ReadInteger>(&instruction)) {
-    
-            const SymbolRef accumulator = createTemporary();
-            const SymbolRef negative = createTemporary();
-            const SymbolRef hasDigit = createTemporary();
-    
-            emit(
-                procedure,
-                DeclareVariable{
-                    accumulator,
-                    semantic::Type::Integer
-                }
-            );
-    
-            emit(
-                procedure,
-                DeclareVariable{
-                    negative,
-                    semantic::Type::Boolean
-                }
-            );
-    
-            emit(
-                procedure,
-                DeclareVariable{
-                    hasDigit,
-                    semantic::Type::Boolean
-                }
-            );
-    
-            const VirtualRegister zero = constant(0);
-            const VirtualRegister falseValue = booleanConstant(false);
-    
-            store(accumulator, zero);
-            store(negative, falseValue);
-            store(hasDigit, falseValue);
-    
-            const VirtualRegister minusAscii = constant(45);
-            const VirtualRegister plusAscii = constant(43);
-    
-            VirtualRegister character = readCharacter();
-    
-            const VirtualRegister isMinus = binary(
-                BinaryOperator::Equal,
-                character,
-                minusAscii,
-                semantic::Type::Boolean
-            );
-    
-            const Label checkPlus = allocateLabel(procedure);
-            const Label parseDigits = allocateLabel(procedure);
-    
-            jumpIfFalse(isMinus, checkPlus);
-    
-            store(negative, booleanConstant(true));
-    
-            character = readCharacter();
-    
-            jump(parseDigits);
-    
-            defineLabel(checkPlus);
-    
-            const VirtualRegister isPlus = binary(
-                BinaryOperator::Equal,
-                character,
-                plusAscii,
-                semantic::Type::Boolean
-            );
-    
-            const Label afterSign = allocateLabel(procedure);
-    
-            jumpIfFalse(isPlus, afterSign);
-    
-            character = readCharacter();
-    
-            defineLabel(afterSign);
-            defineLabel(parseDigits);
-    
-            // Zpracování číslic a ukončovacího znaku doplníme dále.
-    
-            emitRuntimeError();
-    
+            std::get_if<ReadInteger>(&instruction)) {
+            IRReadIntegerLowering::lower(context, *read);
+
             continue;
         }
+    
     
         const auto* write =
             std::get_if<WriteInteger>(&instruction);
     
         if (write == nullptr) {
-            emit(procedure, instruction);
+            context.emit( instruction);
             continue;
         }
 
         
 
-        const SymbolRef number = createTemporary();
-        const SymbolRef started = createTemporary();
+        const SymbolRef number = context.createTemporary();
+        const SymbolRef started = context.createTemporary();
 
-        emit(
-            procedure,
+        context.emit(
             DeclareVariable{
                 number,
                 semantic::Type::Integer
             }
         );
 
-        emit(
-            procedure,
+        context.emit(
             DeclareVariable{
                 started,
                 semantic::Type::Boolean
             }
         );
 
-        const VirtualRegister zero = constant(0);
-        const VirtualRegister ten = constant(10);
-        const VirtualRegister fortyEight = constant(48);
+        const VirtualRegister zero = context.constant(0);
+        const VirtualRegister ten = context.constant(10);
+        const VirtualRegister fortyEight = context.constant(48);
 
         // Zachováme původní hodnotu v pomocné proměnné.
-        store(number, write->value);
+        context.store(number, write->value);
 
         // Záporná reprezentace umožňuje bezpečně pracovat s INT32_MIN.
         const VirtualRegister positive =
-            binary(
+            context.binary(
                 BinaryOperator::GreaterThan,
                 write->value,
                 zero,
                 semantic::Type::Boolean
             );
 
-        const Label normalizedLabel = allocateLabel(procedure);
+        const Label normalizedLabel = context.allocateLabel();
 
-        emit(
-            procedure,
+        context.emit(
             JumpIfFalse{
                 positive,
                 normalizedLabel
             }
         );
 
-        const VirtualRegister originalValue = load(number);
-        const VirtualRegister negativeValue = negate(originalValue);
+        const VirtualRegister originalValue = context.load(number);
+        const VirtualRegister negativeValue = context.negate(originalValue);
 
-        store(number, negativeValue);
+        context.store(number, negativeValue);
 
-        emit(
-            procedure,
+        context.emit(
             LabelDefinition{normalizedLabel}
         );
 
         // Záporná čísla dostanou na výstup znaménko '-'.
         const VirtualRegister negative =
-            binary(
+        context.binary(
                 BinaryOperator::LessThan,
                 write->value,
                 zero,
                 semantic::Type::Boolean
             );
 
-        const Label afterSign = allocateLabel(procedure);
+        const Label afterSign = context.allocateLabel();
 
-        emit(
-            procedure,
+        context.emit(
             JumpIfFalse{
                 negative,
                 afterSign
             }
         );
 
-        const VirtualRegister minusCharacter = constant(45);
-        writeCharacter(minusCharacter);
+        const VirtualRegister minusCharacter = context.constant(45);
+        context.writeCharacter(minusCharacter);
 
-        emit(
-            procedure,
+        context.emit(
             LabelDefinition{afterSign}
         );
 
-        // Zatím nebyla vypsána žádná číslice.
-        const VirtualRegister falseValue = allocateRegister(
-            procedure,
-            semantic::Type::Boolean
-        );
-
-        emit(
-            procedure,
-            LoadConstant{falseValue, false}
-        );
-
-        store(started, falseValue);
+        const VirtualRegister falseValue =
+        context.booleanConstant(false);
+    
+        context.store(started, falseValue);
 
         // Desetinné pozice od 10^9 po 10^0.
         constexpr long long divisors[] = {
@@ -443,13 +166,13 @@ void IRLowering::lowerProcedure(IRProcedure& procedure) const {
              ++i) {
 
             const VirtualRegister divisor =
-                constant(divisors[i]);
+            context.constant(divisors[i]);
 
-            const VirtualRegister currentNumber = load(number);
+            const VirtualRegister currentNumber = context.load(number);
 
             // q = number / divisor
             const VirtualRegister quotient =
-                binary(
+                context.binary(
                     BinaryOperator::Divide,
                     currentNumber,
                     divisor
@@ -457,7 +180,7 @@ void IRLowering::lowerProcedure(IRProcedure& procedure) const {
 
             // q10 = q / 10
             const VirtualRegister quotientByTen =
-                binary(
+                context.binary(
                     BinaryOperator::Divide,
                     quotient,
                     ten
@@ -465,14 +188,14 @@ void IRLowering::lowerProcedure(IRProcedure& procedure) const {
 
             // remainder = q - (q / 10) * 10
             const VirtualRegister product =
-                binary(
+            context.binary(
                     BinaryOperator::Multiply,
                     quotientByTen,
                     ten
                 );
 
             const VirtualRegister remainder =
-                binary(
+            context.binary(
                     BinaryOperator::Subtract,
                     quotient,
                     product
@@ -480,14 +203,14 @@ void IRLowering::lowerProcedure(IRProcedure& procedure) const {
 
             // Číslice je záporná nebo nulová.
             const VirtualRegister digit =
-                negate(remainder);
+            context.negate(remainder);
 
             const bool lastDigit =
                 i + 1 == sizeof(divisors) / sizeof(divisors[0]);
 
             if (!lastDigit) {
                 const VirtualRegister digitIsNonzero =
-                    binary(
+                context.binary(
                         BinaryOperator::NotEqual,
                         digit,
                         zero,
@@ -495,116 +218,75 @@ void IRLowering::lowerProcedure(IRProcedure& procedure) const {
                     );
 
                 const VirtualRegister alreadyStarted =
-                    allocateRegister(
-                        procedure,
-                        semantic::Type::Boolean
-                    );
+                context.loadBoolean(started);
 
-                emit(
-                    procedure,
-                    LoadVariable{
-                        alreadyStarted,
-                        started
-                    }
-                );
-
-                const Label checkDigit = allocateLabel(procedure);
-                const Label outputDigit = allocateLabel(procedure);
-                const Label skipDigit = allocateLabel(procedure);
+                const Label checkDigit = context.allocateLabel();
+                const Label outputDigit = context.allocateLabel();
+                const Label skipDigit = context.allocateLabel();
 
                 // Pokud už jsme začali, vypíšeme i nulovou číslici.
-                emit(
-                    procedure,
+                context.emit(
                     JumpIfFalse{
                         alreadyStarted,
                         checkDigit
                     }
                 );
 
-                emit(
-                    procedure,
+                context.emit(
                     Jump{outputDigit}
                 );
 
-                emit(
-                    procedure,
+                context.emit(
                     LabelDefinition{checkDigit}
                 );
 
                 // Jinak vypíšeme pouze nenulovou číslici.
-                emit(
-                    procedure,
+                context.emit(
                     JumpIfFalse{
                         digitIsNonzero,
                         skipDigit
                     }
                 );
 
-                emit(
-                    procedure,
+                context.emit(
                     LabelDefinition{outputDigit}
                 );
 
-                const VirtualRegister trueValue =
-                    allocateRegister(
-                        procedure,
-                        semantic::Type::Boolean
-                    );
-
-                emit(
-                    procedure,
-                    LoadConstant{trueValue, true}
-                );
-
-                store(started, trueValue);
+            const VirtualRegister trueValue =
+            context.booleanConstant(true);
+            
+            context.store(started, trueValue);
 
                 const VirtualRegister asciiDigit =
-                    binary(
+                context.binary(
                         BinaryOperator::Add,
                         digit,
                         fortyEight
                     );
 
-                writeCharacter(asciiDigit);
+                context.writeCharacter(asciiDigit);
 
-                emit(
-                    procedure,
+                context.emit(
                     LabelDefinition{skipDigit}
                 );
             } else {
                 // Poslední pozici vypíšeme vždy, aby se nula
                 // správně reprezentovala alespoň jednou číslicí.
                 const VirtualRegister asciiDigit =
-                    binary(
+                context.binary(
                         BinaryOperator::Add,
                         digit,
                         fortyEight
                     );
 
-                writeCharacter(asciiDigit);
+                    context.writeCharacter(asciiDigit);
             }
         }
     }
 }
 
-VirtualRegister IRLowering::allocateRegister(
-    IRProcedure& procedure,
-    semantic::Type type
-) const {
-    const VirtualRegister reg = procedure.nextRegister++;
-    procedure.registerTypes.push_back(type);
-    return reg;
-}
 
-Label IRLowering::allocateLabel(IRProcedure& procedure) const {
-    return procedure.nextLabel++;
-}
 
-void IRLowering::emit(
-    IRProcedure& procedure,
-    IRInstruction instruction
-) const {
-    procedure.instructions.push_back(std::move(instruction));
-}
+
 
 }
