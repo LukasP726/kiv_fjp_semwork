@@ -13,7 +13,6 @@
 #include "ir/IRLowering.h"
 
 #include "backend/PL0Backend.h"
-#include "codegen/Instruction.h"
 
 class ErrorListener final : public antlr4::BaseErrorListener {
 public:
@@ -163,7 +162,7 @@ std::cout
     }
     
     for (const auto& instruction : instructions) {
-        outputFile << codegen::toString(instruction) << '\n';
+        outputFile << backend::toString(instruction) << '\n';
     }
     
     if (!outputFile) {

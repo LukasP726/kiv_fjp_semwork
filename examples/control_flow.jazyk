@@ -1,0 +1,21 @@
+procedura zvys
+    x je x plus 1
+konec
+
+celočíselná proměnná x je 0
+celočíselná proměnná y je 0
+
+dokud x je menší než 3 dělej
+    x je x plus 1
+konec
+
+zavolej zvys
+
+pokud x je rovno 4 pak
+    y je x krát 2
+jinak
+    y je 0
+konec
+
+vypiš x
+vypiš y

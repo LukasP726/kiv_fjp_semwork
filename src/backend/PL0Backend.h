@@ -6,20 +6,20 @@
 #include <vector>
 
 #include "../ir/IRProgram.h"
-#include "../codegen/Instruction.h"
-#include "../codegen/SymbolAddress.h"
+#include "PL0Instruction.h"
+#include "PL0SymbolAddress.h"
 
 namespace backend {
 
 class PL0Backend {
 public:
-    std::vector<codegen::Instruction> generate(
+    std::vector<PL0Instruction> generate(
         const ir::IRProgram& program
     );
 
 private:
-    using Instruction = codegen::Instruction;
-    using OpCode = codegen::OpCode;
+    using Instruction = PL0Instruction;
+    using OpCode = PL0OpCode;
 
     struct PendingCall {
         std::size_t instructionIndex;
@@ -41,7 +41,7 @@ private:
     void patchJumps();
 
     void patchCalls();
-    
+
     int allocateFrameSlot();
 
     int registerAddress(ir::VirtualRegister reg) const;
@@ -59,7 +59,7 @@ private:
 
     std::unordered_map<
         std::size_t,
-        std::unordered_map<std::string, codegen::SymbolAddress>
+        std::unordered_map<std::string, PL0SymbolAddress>
     > variableAddresses_;
 
     std::unordered_map<std::string, int> procedureAddresses_;

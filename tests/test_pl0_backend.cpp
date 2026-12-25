@@ -31,25 +31,25 @@ void testCharacterIO() {
 
     assert(instructions.size() == 6);
 
-    assert(instructions[0].opcode == codegen::OpCode::INT);
+    assert(instructions[0].opcode == backend::PL0OpCode::INT);
 
-    assert(instructions[1].opcode == codegen::OpCode::REA);
+    assert(instructions[1].opcode == backend::PL0OpCode::REA);
     assert(instructions[1].level == 0);
     assert(instructions[1].argument == 0);
 
-    assert(instructions[2].opcode == codegen::OpCode::STO);
+    assert(instructions[2].opcode == backend::PL0OpCode::STO);
     assert(instructions[2].level == 0);
     assert(instructions[2].argument == 3);
 
-    assert(instructions[3].opcode == codegen::OpCode::LOD);
+    assert(instructions[3].opcode == backend::PL0OpCode::LOD);
     assert(instructions[3].level == 0);
     assert(instructions[3].argument == 3);
 
-    assert(instructions[4].opcode == codegen::OpCode::WRI);
+    assert(instructions[4].opcode == backend::PL0OpCode::WRI);
     assert(instructions[4].level == 0);
     assert(instructions[4].argument == 0);
 
-    assert(instructions[5].opcode == codegen::OpCode::RET);
+    assert(instructions[5].opcode == backend::PL0OpCode::RET);
 }
 
 int main() {
@@ -216,7 +216,7 @@ int main() {
     bool foundProcedureCall = false;
 
     for (const auto& instruction : instructions) {
-        if (instruction.opcode != codegen::OpCode::CAL) {
+        if (instruction.opcode != backend::PL0OpCode::CAL) {
             continue;
         }
 
@@ -230,7 +230,7 @@ int main() {
 
         assert(
             instructions[instruction.argument].opcode
-            == codegen::OpCode::INT
+            == backend::PL0OpCode::INT
         );
 
         if (instruction.level == 0) {
@@ -245,11 +245,11 @@ int main() {
     assert(foundProcedureCall);
 
     // Ověříme alokaci rámců hlavního programu a procedur.
-    assert(instructions[0].opcode == codegen::OpCode::INT);
+    assert(instructions[0].opcode == backend::PL0OpCode::INT);
     assert(instructions[0].argument > 3);
 
     for (std::size_t i = 0; i < instructions.size(); ++i) {
-        if (instructions[i].opcode != codegen::OpCode::CAL) {
+        if (instructions[i].opcode != backend::PL0OpCode::CAL) {
             continue;
         }
 
@@ -259,7 +259,7 @@ int main() {
         assert(procedureEntry + 1 < instructions.size());
         assert(
             instructions[procedureEntry].opcode
-            == codegen::OpCode::INT
+            == backend::PL0OpCode::INT
         );
 
         assert(instructions[procedureEntry].argument >= 3);
@@ -269,12 +269,12 @@ int main() {
     bool foundGlobalStore = false;
 
     for (const auto& instruction : instructions) {
-        if (instruction.opcode == codegen::OpCode::LOD &&
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
             instruction.level == 1) {
             foundGlobalLoad = true;
         }
 
-        if (instruction.opcode == codegen::OpCode::STO &&
+        if (instruction.opcode == backend::PL0OpCode::STO &&
             instruction.level == 1) {
             foundGlobalStore = true;
         }
@@ -287,13 +287,13 @@ int main() {
     bool foundLocalStore = false;
 
     for (const auto& instruction : instructions) {
-        if (instruction.opcode == codegen::OpCode::LOD &&
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
             instruction.level == 0 &&
             instruction.argument > 0) {
             foundLocalLoad = true;
         }
 
-        if (instruction.opcode == codegen::OpCode::STO &&
+        if (instruction.opcode == backend::PL0OpCode::STO &&
             instruction.level == 0 &&
             instruction.argument > 0) {
             foundLocalStore = true;
@@ -306,15 +306,15 @@ int main() {
     // Ověříme, že Phi byla odstraněna a převedena
     // na přesuny hodnot před příslušnými skoky.
     for (const auto& instruction : instructions) {
-        assert(instruction.opcode != codegen::OpCode::NOP);
+        assert(instruction.opcode != backend::PL0OpCode::NOP);
     }
 
     bool foundTrueCopy = false;
     bool foundFalseCopy = false;
 
     for (std::size_t i = 0; i + 1 < instructions.size(); ++i) {
-        if (instructions[i].opcode != codegen::OpCode::LOD ||
-            instructions[i + 1].opcode != codegen::OpCode::STO) {
+        if (instructions[i].opcode != backend::PL0OpCode::LOD ||
+            instructions[i + 1].opcode != backend::PL0OpCode::STO) {
             continue;
         }
 

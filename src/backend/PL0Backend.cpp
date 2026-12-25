@@ -117,7 +117,7 @@ void PL0Backend::prepareProcedure(
 
         scopeAddresses.emplace(
             symbol.name,
-            codegen::SymbolAddress{
+            PL0SymbolAddress{
                 0,
                 allocateFrameSlot()
             }

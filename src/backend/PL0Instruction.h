@@ -2,9 +2,9 @@
 
 #include <string>
 
-namespace codegen {
+namespace backend {
 
-enum class OpCode {
+enum class PL0OpCode {
     LIT,
     INT,
     OPR,
@@ -18,12 +18,12 @@ enum class OpCode {
     WRI
 };
 
-struct Instruction {
-    OpCode opcode;
+struct PL0Instruction {
+    PL0OpCode opcode;
     int level;
     int argument;
 };
 
-std::string toString(const Instruction& instruction);
+std::string toString(const PL0Instruction& instruction);
 
-} // namespace codegen
+}
