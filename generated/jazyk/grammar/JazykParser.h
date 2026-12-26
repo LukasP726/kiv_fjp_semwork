@@ -13,21 +13,25 @@ class  JazykParser : public antlr4::Parser {
 public:
   enum {
     PROCEDURA = 1, ZAVOLEJ = 2, CELOCISSELNA = 3, LOGICKA = 4, PROMENNA = 5, 
-    KONSTANTA = 6, POKUD = 7, PAK = 8, JINAK = 9, DOKUD = 10, DELEJ = 11, 
-    KONEC = 12, PRECTI = 13, VYPIS = 14, PRAVDA = 15, NEPRAVDA = 16, JE_VETSI_NEBO_ROVNO = 17, 
-    JE_MENSI_NEBO_ROVNO = 18, JE_VETSI_NEZ = 19, JE_MENSI_NEZ = 20, JE_ROVNO = 21, 
-    NENI_ROVNO = 22, PLUS = 23, MINUS = 24, KRAT = 25, DELENO = 26, NEBO = 27, 
-    NE = 28, A = 29, JE = 30, LPAREN = 31, RPAREN = 32, SEMICOLON = 33, 
-    INTEGER = 34, IDENTIFIER = 35, COMMENT = 36, NEWLINE = 37, WS = 38
+    KONSTANTA = 6, POKUD = 7, PAK = 8, JINAK = 9, DOKUD = 10, PRO = 11, 
+    OD = 12, DO = 13, DELEJ = 14, KONEC = 15, OPAKUJ = 16, VYBER = 17, PRIPAD = 18, 
+    DVOJBODKA = 19, PRECTI = 20, VYPIS = 21, PRAVDA = 22, NEPRAVDA = 23, 
+    JE_VETSI_NEBO_ROVNO = 24, JE_MENSI_NEBO_ROVNO = 25, JE_VETSI_NEZ = 26, 
+    JE_MENSI_NEZ = 27, JE_ROVNO = 28, NENI_ROVNO = 29, PLUS = 30, MINUS = 31, 
+    KRAT = 32, DELENO = 33, NEBO = 34, NE = 35, A = 36, JE = 37, LPAREN = 38, 
+    RPAREN = 39, SEMICOLON = 40, INTEGER = 41, IDENTIFIER = 42, COMMENT = 43, 
+    NEWLINE = 44, WS = 45
   };
 
   enum {
     RuleProgram = 0, RuleStatement = 1, RuleVariableDeclaration = 2, RuleConstantDeclaration = 3, 
     RuleType = 4, RuleAssignment = 5, RuleIfStatement = 6, RuleWhileStatement = 7, 
-    RuleStatementList = 8, RuleReadStatement = 9, RuleWriteStatement = 10, 
-    RuleProcedureDeclaration = 11, RuleProcedureCall = 12, RuleExpression = 13, 
-    RuleLogicalOr = 14, RuleLogicalAnd = 15, RuleComparison = 16, RuleAdditive = 17, 
-    RuleMultiplicative = 18, RuleUnary = 19, RulePrimary = 20, RuleSeparators = 21
+    RuleForStatement = 8, RuleRepeatUntilStatement = 9, RuleSwitchStatement = 10, 
+    RuleCaseClause = 11, RuleStatementList = 12, RuleReadStatement = 13, 
+    RuleWriteStatement = 14, RuleProcedureDeclaration = 15, RuleProcedureCall = 16, 
+    RuleExpression = 17, RuleLogicalOr = 18, RuleLogicalAnd = 19, RuleComparison = 20, 
+    RuleAdditive = 21, RuleMultiplicative = 22, RuleUnary = 23, RulePrimary = 24, 
+    RuleSeparators = 25
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -55,6 +59,10 @@ public:
   class AssignmentContext;
   class IfStatementContext;
   class WhileStatementContext;
+  class ForStatementContext;
+  class RepeatUntilStatementContext;
+  class SwitchStatementContext;
+  class CaseClauseContext;
   class StatementListContext;
   class ReadStatementContext;
   class WriteStatementContext;
@@ -98,6 +106,9 @@ public:
     AssignmentContext *assignment();
     IfStatementContext *ifStatement();
     WhileStatementContext *whileStatement();
+    ForStatementContext *forStatement();
+    RepeatUntilStatementContext *repeatUntilStatement();
+    SwitchStatementContext *switchStatement();
     ReadStatementContext *readStatement();
     WriteStatementContext *writeStatement();
     ProcedureCallContext *procedureCall();
@@ -211,6 +222,87 @@ public:
   };
 
   WhileStatementContext* whileStatement();
+
+  class  ForStatementContext : public antlr4::ParserRuleContext {
+  public:
+    ForStatementContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *PRO();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *OD();
+    std::vector<ExpressionContext *> expression();
+    ExpressionContext* expression(size_t i);
+    antlr4::tree::TerminalNode *DO();
+    antlr4::tree::TerminalNode *DELEJ();
+    StatementListContext *statementList();
+    antlr4::tree::TerminalNode *KONEC();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ForStatementContext* forStatement();
+
+  class  RepeatUntilStatementContext : public antlr4::ParserRuleContext {
+  public:
+    RepeatUntilStatementContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *OPAKUJ();
+    StatementListContext *statementList();
+    antlr4::tree::TerminalNode *DOKUD();
+    ExpressionContext *expression();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  RepeatUntilStatementContext* repeatUntilStatement();
+
+  class  SwitchStatementContext : public antlr4::ParserRuleContext {
+  public:
+    SwitchStatementContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *VYBER();
+    ExpressionContext *expression();
+    antlr4::tree::TerminalNode *KONEC();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+    std::vector<CaseClauseContext *> caseClause();
+    CaseClauseContext* caseClause(size_t i);
+    antlr4::tree::TerminalNode *JINAK();
+    antlr4::tree::TerminalNode *DVOJBODKA();
+    StatementListContext *statementList();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  SwitchStatementContext* switchStatement();
+
+  class  CaseClauseContext : public antlr4::ParserRuleContext {
+  public:
+    CaseClauseContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *PRIPAD();
+    antlr4::tree::TerminalNode *INTEGER();
+    antlr4::tree::TerminalNode *DVOJBODKA();
+    StatementListContext *statementList();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  CaseClauseContext* caseClause();
 
   class  StatementListContext : public antlr4::ParserRuleContext {
   public:

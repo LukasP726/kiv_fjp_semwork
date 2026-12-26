@@ -35,6 +35,14 @@ public:
 
     virtual std::any visitWhileStatement(JazykParser::WhileStatementContext *context) = 0;
 
+    virtual std::any visitForStatement(JazykParser::ForStatementContext *context) = 0;
+
+    virtual std::any visitRepeatUntilStatement(JazykParser::RepeatUntilStatementContext *context) = 0;
+
+    virtual std::any visitSwitchStatement(JazykParser::SwitchStatementContext *context) = 0;
+
+    virtual std::any visitCaseClause(JazykParser::CaseClauseContext *context) = 0;
+
     virtual std::any visitStatementList(JazykParser::StatementListContext *context) = 0;
 
     virtual std::any visitReadStatement(JazykParser::ReadStatementContext *context) = 0;

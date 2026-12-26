@@ -641,6 +641,202 @@ std::any IRGenerator::visitWhileStatement(
     return {};
 }
 
+std::any IRGenerator::visitForStatement(
+    JazykParser::ForStatementContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    const semantic::Symbol* symbol =
+        semanticAnalyzer_.symbolTable().lookupFromScope(
+            name,
+            scopeIdFor(ctx)
+        );
+
+    if (!symbol || symbol->kind != semantic::SymbolKind::Variable) {
+        throw std::runtime_error(
+            "Interni chyba IR generatoru: neplatna ridici promenna cyklu FOR: " +
+            name
+        );
+    }
+
+    const SymbolRef controlVariable{
+        symbol->scopeId,
+        symbol->name
+    };
+
+    // Vyhodnocení počáteční hodnoty a inicializace proměnné.
+    const VirtualRegister initialValue =
+        std::any_cast<VirtualRegister>(visit(ctx->expression(0)));
+
+    emit(StoreVariable{
+        controlVariable,
+        initialValue
+    });
+
+    // Koncovou hodnotu vyhodnotíme pouze jednou.
+    const VirtualRegister endValue =
+        std::any_cast<VirtualRegister>(visit(ctx->expression(1)));
+
+    const Label startLabel = allocateLabel();
+    const Label endLabel = allocateLabel();
+
+    emit(LabelDefinition{startLabel});
+
+    // Podmínka: řídicí proměnná <= koncová hodnota.
+    const VirtualRegister currentValue =
+        allocateRegister(semantic::Type::Integer);
+
+    emit(LoadVariable{
+        currentValue,
+        controlVariable
+    });
+
+    const VirtualRegister condition =
+        allocateRegister(semantic::Type::Boolean);
+
+    emit(BinaryOperation{
+        BinaryOperator::LessEqual,
+        condition,
+        currentValue,
+        endValue
+    });
+
+    emit(JumpIfFalse{
+        condition,
+        endLabel
+    });
+
+    // Tělo cyklu.
+    for (auto* statement : ctx->statementList()->statement()) {
+        visit(statement);
+    }
+
+    // Inkrementace řídicí proměnné.
+    const VirtualRegister incrementValue =
+        allocateRegister(semantic::Type::Integer);
+
+    emit(LoadConstant{
+        incrementValue,
+        1LL
+    });
+
+    const VirtualRegister updatedValue =
+        allocateRegister(semantic::Type::Integer);
+
+    const VirtualRegister valueAfterIncrement =
+        allocateRegister(semantic::Type::Integer);
+
+    emit(LoadVariable{
+        valueAfterIncrement,
+        controlVariable
+    });
+
+    emit(BinaryOperation{
+        BinaryOperator::Add,
+        updatedValue,
+        valueAfterIncrement,
+        incrementValue
+    });
+
+    emit(StoreVariable{
+        controlVariable,
+        updatedValue
+    });
+
+    emit(Jump{startLabel});
+
+    emit(LabelDefinition{endLabel});
+
+    return {};
+}
+
+std::any IRGenerator::visitRepeatUntilStatement(
+    JazykParser::RepeatUntilStatementContext* ctx
+) {
+    const Label startLabel = allocateLabel();
+
+    emit(LabelDefinition{startLabel});
+
+    // Tělo cyklu se provede ještě před prvním vyhodnocením podmínky.
+    for (auto* statement : ctx->statementList()->statement()) {
+        visit(statement);
+    }
+
+    const VirtualRegister condition =
+        std::any_cast<VirtualRegister>(
+            visit(ctx->expression())
+        );
+
+    // Cyklus pokračuje, dokud podmínka není pravdivá.
+    emit(JumpIfFalse{
+        condition,
+        startLabel
+    });
+
+    return {};
+}
+
+std::any IRGenerator::visitSwitchStatement(
+    JazykParser::SwitchStatementContext* ctx
+) {
+    // Výraz výběru vyhodnotíme pouze jednou.
+    const VirtualRegister selector =
+        std::any_cast<VirtualRegister>(visit(ctx->expression()));
+
+    const Label endLabel = allocateLabel();
+
+    for (auto* caseClause : ctx->caseClause()) {
+        const Label nextCaseLabel = allocateLabel();
+
+        const long long caseValue =
+            std::stoll(caseClause->INTEGER()->getText());
+
+        const VirtualRegister caseRegister =
+            allocateRegister(semantic::Type::Integer);
+
+        emit(LoadConstant{
+            caseRegister,
+            caseValue
+        });
+
+        const VirtualRegister comparison =
+            allocateRegister(semantic::Type::Boolean);
+
+        emit(BinaryOperation{
+            BinaryOperator::Equal,
+            comparison,
+            selector,
+            caseRegister
+        });
+
+        emit(JumpIfFalse{
+            comparison,
+            nextCaseLabel
+        });
+
+        for (auto* statement :
+             caseClause->statementList()->statement()) {
+            visit(statement);
+        }
+
+        // Po provedení větve přeskočíme ostatní případy.
+        emit(Jump{endLabel});
+
+        emit(LabelDefinition{nextCaseLabel});
+    }
+
+    // Výchozí větev, pokud je uvedena.
+    if (ctx->statementList()) {
+        for (auto* statement : ctx->statementList()->statement()) {
+            visit(statement);
+        }
+    }
+
+    emit(LabelDefinition{endLabel});
+
+    return {};
+}
+
 
 std::any IRGenerator::visitProcedureDeclaration(
     JazykParser::ProcedureDeclarationContext* ctx

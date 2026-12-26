@@ -47,6 +47,22 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitForStatement(JazykParser::ForStatementContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitRepeatUntilStatement(JazykParser::RepeatUntilStatementContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitSwitchStatement(JazykParser::SwitchStatementContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitCaseClause(JazykParser::CaseClauseContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitStatementList(JazykParser::StatementListContext *ctx) override {
     return visitChildren(ctx);
   }

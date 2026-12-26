@@ -65,6 +65,7 @@ add_executable(jazyk
     src/ir/IRGenerator.cpp
     src/ir/IRValidator.cpp
     src/ir/IRLowering.cpp
+    src/ir/IRPhiLowering.cpp
     src/ir/IRLoweringContext.cpp
     src/ir/IRReadIntegerLowering.cpp
     src/backend/PL0Backend.cpp

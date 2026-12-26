@@ -340,6 +340,191 @@ void testWhile() {
     assert(loopStart < loopEnd);
 }
 
+void testFor() {
+    auto result = compile(
+        "celočíselná proměnná i je 0\n"
+        "pro i od 1 do 3 dělej\n"
+        "    vypiš i\n"
+        "konec\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    const ir::JumpIfFalse* exitJump = nullptr;
+    const ir::Jump* backJump = nullptr;
+
+    std::size_t exitJumpIndex = 0;
+    std::size_t backJumpIndex = 0;
+    std::size_t bodyIndex = 0;
+
+    bool foundInitialization = false;
+    bool foundComparison = false;
+    bool foundIncrement = false;
+    bool foundBody = false;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        const auto& instruction = instructions[i];
+
+        if (const auto* store =
+                std::get_if<ir::StoreVariable>(&instruction)) {
+            if (store->symbol.name == "i") {
+                foundInitialization = true;
+            }
+        }
+
+        if (const auto* operation =
+                std::get_if<ir::BinaryOperation>(&instruction)) {
+            if (operation->op == ir::BinaryOperator::LessEqual) {
+                foundComparison = true;
+            }
+
+            if (operation->op == ir::BinaryOperator::Add) {
+                foundIncrement = true;
+            }
+        }
+
+        if (std::holds_alternative<ir::WriteInteger>(instruction)) {
+            foundBody = true;
+            bodyIndex = i;
+        }
+
+        if (const auto* jump =
+                std::get_if<ir::JumpIfFalse>(&instruction)) {
+            exitJump = jump;
+            exitJumpIndex = i;
+        }
+
+        if (const auto* jump =
+                std::get_if<ir::Jump>(&instruction)) {
+            backJump = jump;
+            backJumpIndex = i;
+        }
+    }
+
+    assert(foundInitialization);
+    assert(foundComparison);
+    assert(foundIncrement);
+    assert(foundBody);
+
+    assert(exitJump != nullptr);
+    assert(backJump != nullptr);
+
+    const std::size_t loopStart =
+        findLabelDefinition(instructions, backJump->target);
+
+    const std::size_t loopEnd =
+        findLabelDefinition(instructions, exitJump->target);
+
+    // Zpětný skok musí směřovat na začátek cyklu.
+    assert(loopStart < backJumpIndex);
+
+    // Podmínka ukončení musí být vyhodnocena před tělem.
+    assert(loopStart < exitJumpIndex);
+    assert(exitJumpIndex < bodyIndex);
+
+    // Tělo musí být vykonáno před zpětným skokem.
+    assert(bodyIndex < backJumpIndex);
+
+    // Konec cyklu musí následovat za zpětným skokem.
+    assert(backJumpIndex < loopEnd);
+}
+
+void testRepeatUntil() {
+    auto result = compile(
+        "celočíselná proměnná x je 0\n"
+        "opakuj\n"
+        "    x je x plus 1\n"
+        "dokud x je rovno 10\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    const ir::JumpIfFalse* repeatJump = nullptr;
+    std::size_t repeatJumpIndex = 0;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        if (const auto* jump =
+                std::get_if<ir::JumpIfFalse>(&instructions[i])) {
+            repeatJump = jump;
+            repeatJumpIndex = i;
+        }
+    }
+
+    assert(repeatJump != nullptr);
+
+    const std::size_t loopStart =
+        findLabelDefinition(instructions, repeatJump->target);
+
+    // Zpětný skok musí mířit před vyhodnocení podmínky.
+    assert(loopStart < repeatJumpIndex);
+
+    // Tělo cyklu musí obsahovat přiřazení.
+    bool foundAssignment = false;
+
+    for (std::size_t i = loopStart + 1; i < repeatJumpIndex; ++i) {
+        if (std::holds_alternative<ir::StoreVariable>(
+                instructions[i])) {
+            foundAssignment = true;
+            break;
+        }
+    }
+
+    assert(foundAssignment);
+}
+
+void testSwitch() {
+    auto result = compile(
+        "celočíselná proměnná x je 2\n"
+        "celočíselná proměnná y je 0\n"
+        "vyber x\n"
+        "    pripad 1:\n"
+        "        y je 10\n"
+        "    pripad 2:\n"
+        "        y je 20\n"
+        "    jinak:\n"
+        "        y je 30\n"
+        "konec\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    std::size_t comparisons = 0;
+    std::size_t conditionalJumps = 0;
+    std::size_t unconditionalJumps = 0;
+    std::size_t assignments = 0;
+
+    for (const auto& instruction : instructions) {
+        if (const auto* operation =
+                std::get_if<ir::BinaryOperation>(&instruction)) {
+            if (operation->op == ir::BinaryOperator::Equal) {
+                ++comparisons;
+            }
+        }
+
+        if (std::holds_alternative<ir::JumpIfFalse>(instruction)) {
+            ++conditionalJumps;
+        }
+
+        if (std::holds_alternative<ir::Jump>(instruction)) {
+            ++unconditionalJumps;
+        }
+
+        if (std::holds_alternative<ir::StoreVariable>(instruction)) {
+            ++assignments;
+        }
+    }
+
+    // Dva případy znamenají dvě porovnání a dva podmíněné skoky.
+    assert(comparisons == 2);
+    assert(conditionalJumps == 2);
+
+    // Každá větev musí přeskočit zbytek výběru.
+    assert(unconditionalJumps >= 2);
+
+    // Inicializace y a přiřazení ve třech větvích.
+    assert(assignments >= 4);
+}
+
 void testProcedureDeclarationAndCall() {
     auto result = compile(
         "procedura moje_procedura\n"
@@ -1304,7 +1489,10 @@ int main() {
     testLogicalAnd();
     testLogicalOr();
     testIfElse();
+    testFor();
     testWhile();
+    testRepeatUntil();
+    testSwitch();
     testProcedureDeclarationAndCall();
     testVariableShadowing();
     testReadAndWrite();

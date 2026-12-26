@@ -17,6 +17,9 @@ statement
     | assignment
     | ifStatement
     | whileStatement
+    | forStatement
+    | repeatUntilStatement
+    | switchStatement
     | readStatement
     | writeStatement
     | procedureCall
@@ -50,6 +53,29 @@ whileStatement
     : DOKUD expression DELEJ separators*
       statementList
       KONEC
+    ;
+
+forStatement
+    : PRO IDENTIFIER OD expression DO expression DELEJ separators*
+      statementList
+      KONEC
+    ;
+
+repeatUntilStatement
+    : OPAKUJ separators*
+      statementList
+      DOKUD expression
+    ;
+
+switchStatement
+: VYBER expression separators*
+    caseClause+
+    (JINAK DVOJBODKA separators* statementList)?
+    KONEC
+;
+
+caseClause
+    : PRIPAD INTEGER DVOJBODKA separators* statementList
     ;
 
 statementList
@@ -144,8 +170,16 @@ POKUD        : 'pokud';
 PAK          : 'pak';
 JINAK        : 'jinak';
 DOKUD        : 'dokud';
+PRO          : 'pro';
+OD           : 'od';
+DO           : 'do';
 DELEJ        : 'dělej';
 KONEC        : 'konec';
+OPAKUJ       : 'opakuj';
+
+VYBER        : 'vyber';
+PRIPAD       : 'pripad';
+DVOJBODKA    : ':';
 
 PRECTI       : 'přečti';
 VYPIS        : 'vypiš';

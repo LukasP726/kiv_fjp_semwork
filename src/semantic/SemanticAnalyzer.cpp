@@ -4,6 +4,7 @@
 #include <limits>
 #include <string>
 #include <stdexcept>
+#include <unordered_set>
 
 namespace semantic {
 
@@ -384,6 +385,146 @@ std::any SemanticAnalyzer::visitWhileStatement(
         ctx->statementList(),
         ScopeKind::WhileBlock
     );
+
+    return {};
+}
+
+std::any SemanticAnalyzer::visitForStatement(
+    JazykParser::ForStatementContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    const Symbol* symbol = symbols_.lookup(name);
+
+    if (symbol == nullptr) {
+        reportError(
+            ctx,
+            "Ridici promenna cyklu 'pro' nebyla deklarovana: '" +
+            name + "'."
+        );
+    } else if (symbol->kind == SymbolKind::Procedure) {
+        reportError(
+            ctx,
+            "Procedura '" + name +
+            "' nemuze byt ridici promennou cyklu."
+        );
+    } else if (symbol->kind == SymbolKind::Constant) {
+        reportError(
+            ctx,
+            "Ridici promenna cyklu '" + name +
+            "' musi byt promenna, nikoliv konstanta."
+        );
+    } else if (!isInteger(symbol->type)) {
+        reportError(
+            ctx,
+            "Ridici promenna cyklu '" + name +
+            "' musi byt celociselna."
+        );
+    }
+
+    const Type startType = expressionType(ctx->expression(0));
+    const Type endType = expressionType(ctx->expression(1));
+
+    if (!isError(startType) && !isInteger(startType)) {
+        reportError(
+            ctx,
+            "Pocatecni hodnota cyklu 'pro' musi byt celociselna."
+        );
+    }
+
+    if (!isError(endType) && !isInteger(endType)) {
+        reportError(
+            ctx,
+            "Koncova hodnota cyklu 'pro' musi byt celociselna."
+        );
+    }
+
+    analyzeStatementList(
+        ctx->statementList(),
+        ScopeKind::WhileBlock
+    );
+
+    return {};
+}
+
+std::any SemanticAnalyzer::visitRepeatUntilStatement(
+    JazykParser::RepeatUntilStatementContext* ctx
+) {
+    // Tělo cyklu se analyzuje ve vlastním rozsahu.
+    analyzeStatementList(
+        ctx->statementList(),
+        ScopeKind::WhileBlock
+    );
+
+    // Podmínka musí být logická a vyhodnocuje se
+    // ve stejném okolním rozsahu jako tělo cyklu.
+    const Type conditionType = expressionType(ctx->expression());
+
+    if (!isError(conditionType) && !isBoolean(conditionType)) {
+        reportError(
+            ctx,
+            "Podminka cyklu 'opakuj' musi byt logicka."
+        );
+    }
+
+    return {};
+}
+
+std::any SemanticAnalyzer::visitSwitchStatement(
+    JazykParser::SwitchStatementContext* ctx
+) {
+    const Type selectorType = expressionType(ctx->expression());
+
+    if (!isError(selectorType) && selectorType != Type::Integer) {
+        reportError(
+            ctx,
+            "Vyraz prikazu 'vyber' musi byt celociselny."
+        );
+    }
+
+    std::unordered_set<long long> caseValues;
+
+    for (auto* caseClause : ctx->caseClause()) {
+        const std::string valueText =
+            caseClause->INTEGER()->getText();
+
+        long long value = 0;
+
+        try {
+            value = std::stoll(valueText);
+        } catch (const std::out_of_range&) {
+            reportError(
+                caseClause,
+                "Hodnota pripadu je mimo rozsah celociselneho typu."
+            );
+
+            analyzeStatementList(
+                caseClause->statementList(),
+                ScopeKind::IfBlock
+            );
+
+            continue;
+        }
+
+        if (!caseValues.insert(value).second) {
+            reportError(
+                caseClause,
+                "Duplicitni hodnota pripadu '" + valueText + "'."
+            );
+        }
+
+        analyzeStatementList(
+            caseClause->statementList(),
+            ScopeKind::IfBlock
+        );
+    }
+
+    if (ctx->statementList()) {
+        analyzeStatementList(
+            ctx->statementList(),
+            ScopeKind::IfBlock
+        );
+    }
 
     return {};
 }

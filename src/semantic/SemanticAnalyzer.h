@@ -59,6 +59,18 @@ public:
         JazykParser::WhileStatementContext* ctx
     ) override;
 
+    std::any visitForStatement(
+        JazykParser::ForStatementContext* ctx
+    ) override;
+
+    std::any visitRepeatUntilStatement(
+        JazykParser::RepeatUntilStatementContext* ctx
+    ) override;
+
+    std::any visitSwitchStatement(
+        JazykParser::SwitchStatementContext* ctx
+    ) override;
+
     std::any visitReadStatement(
         JazykParser::ReadStatementContext* ctx
     ) override;
