@@ -525,6 +525,69 @@ void testSwitch() {
     assert(assignments >= 4);
 }
 
+void testTernary() {
+    auto result = compile(
+        "celočíselná proměnná x je 10\n"
+        "celočíselná proměnná y je pravda ? 1 : 2\n"
+        "logická proměnná z je nepravda ? pravda : nepravda\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    std::size_t conditionalJumps = 0;
+    std::size_t unconditionalJumps = 0;
+    std::size_t phiInstructions = 0;
+
+    for (const auto& instruction : instructions) {
+        if (std::holds_alternative<ir::JumpIfFalse>(instruction)) {
+            ++conditionalJumps;
+        }
+
+        if (std::holds_alternative<ir::Jump>(instruction)) {
+            ++unconditionalJumps;
+        }
+
+        if (const auto* phi =
+                std::get_if<ir::Phi>(&instruction)) {
+            ++phiInstructions;
+
+            assert(phi->incoming.size() == 2);
+        }
+    }
+
+    assert(conditionalJumps == 2);
+    assert(unconditionalJumps == 2);
+    assert(phiInstructions == 2);
+}
+
+void testNestedTernary() {
+    auto result = compile(
+        "celočíselná proměnná x je "
+        "pravda ? 1 : nepravda ? 2 : 3\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    std::size_t conditionalJumps = 0;
+    std::size_t phiInstructions = 0;
+
+    for (const auto& instruction : instructions) {
+        if (std::holds_alternative<ir::JumpIfFalse>(instruction)) {
+            ++conditionalJumps;
+        }
+
+        if (const auto* phi =
+                std::get_if<ir::Phi>(&instruction)) {
+            ++phiInstructions;
+
+            assert(phi->incoming.size() == 2);
+        }
+    }
+
+    assert(conditionalJumps == 2);
+    assert(phiInstructions == 2);
+}
+
 void testProcedureDeclarationAndCall() {
     auto result = compile(
         "procedura moje_procedura\n"
@@ -1484,6 +1547,49 @@ void testIntegerLiteralBoundaries() {
 }
 
 
+void testMultipleAssignment() {
+    auto result = compile(
+        "celočíselná proměnná x je 1\n"
+        "celočíselná proměnná y je 2\n"
+        "x, y je y, x\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    assert(instructions.size() == 10);
+
+    // LoadVariable(r4, y)
+    const auto* loadY =
+        std::get_if<ir::LoadVariable>(&instructions[6]);
+
+    assert(loadY != nullptr);
+    assert(loadY->symbol.name == "y");
+
+    // LoadVariable(r5, x)
+    const auto* loadX =
+        std::get_if<ir::LoadVariable>(&instructions[7]);
+
+    assert(loadX != nullptr);
+    assert(loadX->symbol.name == "x");
+
+    // StoreVariable(x, r4)
+    const auto* storeX =
+        std::get_if<ir::StoreVariable>(&instructions[8]);
+
+    assert(storeX != nullptr);
+    assert(storeX->symbol.name == "x");
+    assert(storeX->value == loadY->result);
+
+    // StoreVariable(y, r5)
+    const auto* storeY =
+        std::get_if<ir::StoreVariable>(&instructions[9]);
+
+    assert(storeY != nullptr);
+    assert(storeY->symbol.name == "y");
+    assert(storeY->value == loadX->result);
+}
+
+
 int main() {
     testArithmeticExpression();
     testLogicalAnd();
@@ -1493,6 +1599,8 @@ int main() {
     testWhile();
     testRepeatUntil();
     testSwitch();
+    testTernary();
+    testNestedTernary();
     testProcedureDeclarationAndCall();
     testVariableShadowing();
     testReadAndWrite();
@@ -1513,6 +1621,7 @@ int main() {
     testOperationOperandTypes();
     testConstantRegisterTypes();
     testIntegerLiteralBoundaries();
+    testMultipleAssignment();
 
 
     std::cout << "All IR generator tests passed.\n";

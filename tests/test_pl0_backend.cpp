@@ -1,9 +1,86 @@
 #include <cassert>
 #include <iostream>
+#include <vector>
+
 
 #include "backend/PL0Backend.h"
 #include "ir/IRValidator.h"
 
+
+
+void testMultipleAssignment() {
+    ir::IRProgram program;
+    auto& main = program.mainProcedure();
+
+    main.nextRegister = 4;
+    main.registerTypes = {
+        semantic::Type::Integer,
+        semantic::Type::Integer,
+        semantic::Type::Integer,
+        semantic::Type::Integer
+    };
+
+    main.instructions = {
+        ir::DeclareVariable{
+            {0, "x"},
+            semantic::Type::Integer
+        },
+        ir::DeclareVariable{
+            {0, "y"},
+            semantic::Type::Integer
+        },
+
+        ir::LoadConstant{0, 1LL},
+        ir::StoreVariable{{0, "x"}, 0},
+
+        ir::LoadConstant{1, 2LL},
+        ir::StoreVariable{{0, "y"}, 1},
+
+        // Nejprve načteme obě původní hodnoty.
+        ir::LoadVariable{2, {0, "y"}},
+        ir::LoadVariable{3, {0, "x"}},
+
+        // Teprve potom provedeme oba zápisy.
+        ir::StoreVariable{{0, "x"}, 2},
+        ir::StoreVariable{{0, "y"}, 3},
+
+        ir::Return{}
+    };
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(errors.empty());
+
+    backend::PL0Backend backend;
+    const auto instructions = backend.generate(program);
+
+    // Najdeme poslední čtyři dvojice LOD/STO.
+    std::vector<backend::PL0Instruction> operations;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        if (instructions[i].opcode == backend::PL0OpCode::LOD ||
+            instructions[i].opcode == backend::PL0OpCode::STO) {
+            operations.push_back(instructions[i]);
+        }
+    }
+
+    assert(operations.size() == 12);
+
+    // První dvě dvojice odpovídají inicializaci x a y.
+    // Následující čtyři dvojice odpovídají násobnému přiřazení.
+    assert(operations[4].opcode == backend::PL0OpCode::LOD);
+    assert(operations[5].opcode == backend::PL0OpCode::STO);
+
+    assert(operations[6].opcode == backend::PL0OpCode::LOD);
+    assert(operations[7].opcode == backend::PL0OpCode::STO);
+
+    assert(operations[8].opcode == backend::PL0OpCode::LOD);
+    assert(operations[9].opcode == backend::PL0OpCode::STO);
+
+    assert(operations[10].opcode == backend::PL0OpCode::LOD);
+    assert(operations[11].opcode == backend::PL0OpCode::STO);
+}
 
 
 void testCharacterIO() {
@@ -54,6 +131,9 @@ void testCharacterIO() {
 
 int main() {
     testCharacterIO();
+    testMultipleAssignment();
+
+
     ir::IRProgram program;
     auto& main = program.mainProcedure();
 
@@ -335,3 +415,5 @@ int main() {
     std::cout << "PL0 backend phi test passed.\n";
     return 0;
 }
+
+

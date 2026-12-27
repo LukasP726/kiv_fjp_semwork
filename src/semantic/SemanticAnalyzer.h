@@ -51,6 +51,10 @@ public:
         JazykParser::AssignmentContext* ctx
     ) override;
 
+    std::any visitMultipleAssignment(
+        JazykParser::MultipleAssignmentContext* ctx
+    ) override;
+
     std::any visitIfStatement(
         JazykParser::IfStatementContext* ctx
     ) override;

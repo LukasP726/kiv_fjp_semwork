@@ -5,6 +5,8 @@
 #include <limits>
 #include <cstdint>
 #include <utility>
+#include <stdexcept>
+#include <variant>
 
 namespace ir {
 
@@ -89,7 +91,78 @@ std::any IRGenerator::visitProgram(
 std::any IRGenerator::visitExpression(
     JazykParser::ExpressionContext* ctx
 ) {
-    return visit(ctx->logicalOr());
+    if (!ctx->QUESTION()) {
+        return visit(ctx->logicalOr());
+    }
+
+    const auto nestedExpressions = ctx->expression();
+
+    // Vyhodnocení podmínky.
+    const VirtualRegister condition =
+        std::any_cast<VirtualRegister>(visit(ctx->logicalOr()));
+
+    const Label trueLabel = allocateLabel();
+    const Label falseLabel = allocateLabel();
+    const Label endLabel = allocateLabel();
+
+    emit(JumpIfFalse{
+        condition,
+        falseLabel
+    });
+
+    // Pravá větev.
+    emit(LabelDefinition{trueLabel});
+
+    const VirtualRegister trueValue =
+        std::any_cast<VirtualRegister>(visit(nestedExpressions[0]));
+
+    // Poslední základní blok pravé větve.
+    const auto findCurrentBlock = [this]() -> Label {
+        const auto& instructions = currentProcedure_->instructions;
+
+        for (auto it = instructions.rbegin();
+             it != instructions.rend();
+             ++it) {
+            if (const auto* label =
+                    std::get_if<LabelDefinition>(&*it)) {
+                return label->label;
+            }
+        }
+
+        throw std::runtime_error(
+            "IR generator: nepodarilo se najit aktualni blok."
+        );
+    };
+
+    const Label truePredecessor = findCurrentBlock();
+
+    emit(Jump{endLabel});
+
+    // Levá větev.
+    emit(LabelDefinition{falseLabel});
+
+    const VirtualRegister falseValue =
+        std::any_cast<VirtualRegister>(visit(nestedExpressions[1]));
+
+    const Label falsePredecessor = findCurrentBlock();
+
+    emit(LabelDefinition{endLabel});
+
+    // Výsledek ternárního výrazu.
+    const VirtualRegister result =
+        allocateRegister(
+            currentProcedure_->registerTypes.at(trueValue)
+        );
+
+    emit(Phi{
+        result,
+        {
+            {truePredecessor, trueValue},
+            {falsePredecessor, falseValue}
+        }
+    });
+
+    return result;
 }
 
 std::any IRGenerator::visitAdditive(
@@ -571,6 +644,47 @@ std::any IRGenerator::visitAssignment(
         },
         value
     });
+
+    return {};
+}
+
+std::any IRGenerator::visitMultipleAssignment(
+    JazykParser::MultipleAssignmentContext* ctx
+) {
+    const auto identifiers = ctx->IDENTIFIER();
+    const auto expressions = ctx->expression();
+
+    // 1. Nejprve vyhodnotíme všechny pravé výrazy.
+    // Žádná cílová proměnná se zatím nemění.
+    std::vector<VirtualRegister> values;
+    values.reserve(expressions.size());
+
+    for (auto* expression : expressions) {
+        values.push_back(
+            std::any_cast<VirtualRegister>(visit(expression))
+        );
+    }
+
+    // 2. Teprve nyní uložíme vypočítané hodnoty
+    // do jednotlivých cílových proměnných.
+    for (std::size_t i = 0; i < identifiers.size(); ++i) {
+        const std::string name = identifiers[i]->getText();
+
+        const semantic::Symbol* symbol =
+            semanticAnalyzer_.symbolTable().lookupFromScope(
+                name,
+                scopeIdFor(ctx)
+            );
+
+        if (symbol == nullptr) {
+            continue;
+        }
+
+        emit(StoreVariable{
+            SymbolRef{symbol->scopeId, symbol->name},
+            values[i]
+        });
+    }
 
     return {};
 }

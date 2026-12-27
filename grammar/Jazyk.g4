@@ -15,6 +15,7 @@ statement
     : variableDeclaration
     | constantDeclaration
     | assignment
+    | multipleAssignment
     | ifStatement
     | whileStatement
     | forStatement
@@ -40,6 +41,10 @@ type
 
 assignment
     : IDENTIFIER JE expression
+    ;
+
+multipleAssignment
+    : IDENTIFIER (COMMA IDENTIFIER)+ JE expression (COMMA expression)+
     ;
 
 ifStatement
@@ -101,7 +106,7 @@ procedureCall
 // -------------------- Expressions ---------------------------
 
 expression
-    : logicalOr
+    : logicalOr (QUESTION expression DVOJBODKA expression)?
     ;
 
 logicalOr
@@ -157,6 +162,8 @@ separators
 // Lexer rules
 // ============================================================
 
+
+
 // Keywords
 PROCEDURA : 'procedura';
 ZAVOLEJ   : 'zavolej';
@@ -204,13 +211,14 @@ DELENO       : 'děleno';
 NEBO         : 'nebo';
 NE           : 'ne';
 A            : 'a';
-
 JE           : 'je';
 
 // Punctuation
 LPAREN       : '(';
 RPAREN       : ')';
 SEMICOLON    : ';';
+QUESTION     : '?';
+COMMA        : ',';
 
 // Literals
 INTEGER      : [0-9]+;

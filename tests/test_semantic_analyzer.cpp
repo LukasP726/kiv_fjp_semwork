@@ -553,6 +553,113 @@ int main() {
         1
     );
 
+    // Ternary operator – valid cases
+
+    test(
+        "ternary_integer",
+        "celočíselná proměnná x je pravda ? 10 : 20\n",
+        true
+    );
+
+    test(
+        "ternary_boolean",
+        "logická proměnná x je pravda ? pravda : nepravda\n",
+        true
+    );
+
+    test(
+        "ternary_nested",
+        "celočíselná proměnná x je "
+        "pravda ? 1 : nepravda ? 2 : 3\n",
+        true
+    );
+
+    // Ternary operator – invalid cases
+
+    test(
+        "ternary_non_boolean_condition",
+        "celočíselná proměnná x je 1 ? 10 : 20\n",
+        false,
+        1
+    );
+
+    test(
+        "ternary_different_branch_types",
+        "celočíselná proměnná x je pravda ? 10 : nepravda\n",
+        false,
+        1
+    );
+
+    test(
+        "ternary_boolean_condition_mismatch",
+        "logická proměnná x je pravda ? 10 : 20\n",
+        false,
+        1
+    );
+
+
+    // Multiple assignment – valid cases
+
+    test(
+        "multiple_assignment_integer",
+        "celočíselná proměnná x je 0\n"
+        "celočíselná proměnná y je 0\n"
+        "x, y je 10, 20\n",
+        true
+    );
+
+    test(
+        "multiple_assignment_swap",
+        "celočíselná proměnná x je 1\n"
+        "celočíselná proměnná y je 2\n"
+        "x, y je y, x\n",
+        true
+    );
+
+    test(
+        "multiple_assignment_boolean",
+        "logická proměnná x je pravda\n"
+        "logická proměnná y je nepravda\n"
+        "x, y je nepravda, pravda\n",
+        true
+    );
+
+    // Multiple assignment – invalid cases
+
+    test(
+        "multiple_assignment_undeclared",
+        "celočíselná proměnná x je 0\n"
+        "x, y je 1, 2\n",
+        false,
+        1
+    );
+
+    test(
+        "multiple_assignment_constant",
+        "celočíselná konstanta x je 1\n"
+        "celočíselná proměnná y je 0\n"
+        "x, y je 2, 3\n",
+        false,
+        1
+    );
+
+    test(
+        "multiple_assignment_duplicate_target",
+        "celočíselná proměnná x je 0\n"
+        "x, x je 1, 2\n",
+        false,
+        1
+    );
+
+    test(
+        "multiple_assignment_type_mismatch",
+        "celočíselná proměnná x je 0\n"
+        "logická proměnná y je pravda\n"
+        "x, y je 1, 2\n",
+        false,
+        1
+    );
+
 
     std::cout
         << "\nVýsledky: "

@@ -19,19 +19,19 @@ public:
     JE_VETSI_NEBO_ROVNO = 24, JE_MENSI_NEBO_ROVNO = 25, JE_VETSI_NEZ = 26, 
     JE_MENSI_NEZ = 27, JE_ROVNO = 28, NENI_ROVNO = 29, PLUS = 30, MINUS = 31, 
     KRAT = 32, DELENO = 33, NEBO = 34, NE = 35, A = 36, JE = 37, LPAREN = 38, 
-    RPAREN = 39, SEMICOLON = 40, INTEGER = 41, IDENTIFIER = 42, COMMENT = 43, 
-    NEWLINE = 44, WS = 45
+    RPAREN = 39, SEMICOLON = 40, QUESTION = 41, COMMA = 42, INTEGER = 43, 
+    IDENTIFIER = 44, COMMENT = 45, NEWLINE = 46, WS = 47
   };
 
   enum {
     RuleProgram = 0, RuleStatement = 1, RuleVariableDeclaration = 2, RuleConstantDeclaration = 3, 
-    RuleType = 4, RuleAssignment = 5, RuleIfStatement = 6, RuleWhileStatement = 7, 
-    RuleForStatement = 8, RuleRepeatUntilStatement = 9, RuleSwitchStatement = 10, 
-    RuleCaseClause = 11, RuleStatementList = 12, RuleReadStatement = 13, 
-    RuleWriteStatement = 14, RuleProcedureDeclaration = 15, RuleProcedureCall = 16, 
-    RuleExpression = 17, RuleLogicalOr = 18, RuleLogicalAnd = 19, RuleComparison = 20, 
-    RuleAdditive = 21, RuleMultiplicative = 22, RuleUnary = 23, RulePrimary = 24, 
-    RuleSeparators = 25
+    RuleType = 4, RuleAssignment = 5, RuleMultipleAssignment = 6, RuleIfStatement = 7, 
+    RuleWhileStatement = 8, RuleForStatement = 9, RuleRepeatUntilStatement = 10, 
+    RuleSwitchStatement = 11, RuleCaseClause = 12, RuleStatementList = 13, 
+    RuleReadStatement = 14, RuleWriteStatement = 15, RuleProcedureDeclaration = 16, 
+    RuleProcedureCall = 17, RuleExpression = 18, RuleLogicalOr = 19, RuleLogicalAnd = 20, 
+    RuleComparison = 21, RuleAdditive = 22, RuleMultiplicative = 23, RuleUnary = 24, 
+    RulePrimary = 25, RuleSeparators = 26
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -57,6 +57,7 @@ public:
   class ConstantDeclarationContext;
   class TypeContext;
   class AssignmentContext;
+  class MultipleAssignmentContext;
   class IfStatementContext;
   class WhileStatementContext;
   class ForStatementContext;
@@ -104,6 +105,7 @@ public:
     VariableDeclarationContext *variableDeclaration();
     ConstantDeclarationContext *constantDeclaration();
     AssignmentContext *assignment();
+    MultipleAssignmentContext *multipleAssignment();
     IfStatementContext *ifStatement();
     WhileStatementContext *whileStatement();
     ForStatementContext *forStatement();
@@ -182,6 +184,25 @@ public:
   };
 
   AssignmentContext* assignment();
+
+  class  MultipleAssignmentContext : public antlr4::ParserRuleContext {
+  public:
+    MultipleAssignmentContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    antlr4::tree::TerminalNode *JE();
+    std::vector<ExpressionContext *> expression();
+    ExpressionContext* expression(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> COMMA();
+    antlr4::tree::TerminalNode* COMMA(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  MultipleAssignmentContext* multipleAssignment();
 
   class  IfStatementContext : public antlr4::ParserRuleContext {
   public:
@@ -385,6 +406,10 @@ public:
     ExpressionContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
     LogicalOrContext *logicalOr();
+    antlr4::tree::TerminalNode *QUESTION();
+    std::vector<ExpressionContext *> expression();
+    ExpressionContext* expression(size_t i);
+    antlr4::tree::TerminalNode *DVOJBODKA();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;

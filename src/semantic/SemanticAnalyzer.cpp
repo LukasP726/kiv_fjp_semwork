@@ -348,6 +348,87 @@ std::any SemanticAnalyzer::visitAssignment(
     return {};
 }
 
+std::any SemanticAnalyzer::visitMultipleAssignment(
+    JazykParser::MultipleAssignmentContext* ctx
+) {
+    const auto identifiers = ctx->IDENTIFIER();
+    const auto expressions = ctx->expression();
+
+    if (identifiers.size() != expressions.size()) {
+        reportError(
+            ctx,
+            "Pocet promennych a prirazovanych vyrazu musi byt stejny."
+        );
+    }
+
+    std::unordered_set<std::string> assignedNames;
+
+    // Nejprve ověříme všechny cílové proměnné.
+    for (auto* identifier : identifiers) {
+        const std::string name = identifier->getText();
+
+        if (!assignedNames.insert(name).second) {
+            reportError(
+                ctx,
+                "Promenna '" + name +
+                "' je v nasobnem prirazeni uvedena vicekrat."
+            );
+        }
+
+        const Symbol* symbol = symbols_.lookup(name);
+
+        if (symbol == nullptr) {
+            reportError(
+                ctx,
+                "Identifikator '" + name + "' nebyl deklarovan."
+            );
+            continue;
+        }
+
+        if (symbol->kind == SymbolKind::Procedure) {
+            reportError(
+                ctx,
+                "Do procedury '" + name +
+                "' nelze priradit hodnotu."
+            );
+        } else if (symbol->kind == SymbolKind::Constant) {
+            reportError(
+                ctx,
+                "Do konstanty '" + name +
+                "' nelze priradit hodnotu."
+            );
+        }
+    }
+
+    // Vyhodnotíme typy všech pravých výrazů.
+    for (std::size_t i = 0; i < expressions.size(); ++i) {
+        const Type assignedType = expressionType(expressions[i]);
+
+        if (i >= identifiers.size()) {
+            continue;
+        }
+
+        const std::string name = identifiers[i]->getText();
+        const Symbol* symbol = symbols_.lookup(name);
+
+        if (symbol == nullptr ||
+            symbol->kind != SymbolKind::Variable) {
+            continue;
+        }
+
+        if (!isError(assignedType) &&
+            symbol->type != assignedType) {
+            reportError(
+                ctx,
+                "Prirazovana hodnota ma nespravny typ pro '" +
+                name + "'."
+            );
+        }
+    }
+
+    return {};
+}
+
 std::any SemanticAnalyzer::visitIfStatement(
     JazykParser::IfStatementContext* ctx
 ) {
@@ -599,7 +680,43 @@ Type SemanticAnalyzer::expressionType(
 std::any SemanticAnalyzer::visitExpression(
     JazykParser::ExpressionContext* ctx
 ) {
-    return visit(ctx->logicalOr());
+    // Výraz bez ternárního operátoru.
+    if (!ctx->QUESTION()) {
+        return visit(ctx->logicalOr());
+    }
+
+    const auto nestedExpressions = ctx->expression();
+
+    // Podmínka před otazníkem musí být logická.
+    const Type conditionType = expressionType(ctx->logicalOr());
+
+    if (!isError(conditionType) && !isBoolean(conditionType)) {
+        reportError(
+            ctx,
+            "Podminka ternarniho operatoru musi byt logicka."
+        );
+    }
+
+    // Vyhodnocení typů obou větví.
+    const Type trueType = expressionType(nestedExpressions[0]);
+    const Type falseType = expressionType(nestedExpressions[1]);
+
+    if (!isError(trueType) &&
+        !isError(falseType) &&
+        trueType != falseType) {
+        reportError(
+            ctx,
+            "Obe vetve ternarniho operatoru musi mit stejny typ."
+        );
+
+        return Type::Error;
+    }
+
+    if (isError(trueType) || isError(falseType)) {
+        return Type::Error;
+    }
+
+    return trueType;
 }
 
 std::any SemanticAnalyzer::visitLogicalOr(

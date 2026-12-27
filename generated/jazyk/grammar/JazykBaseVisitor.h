@@ -39,6 +39,10 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitMultipleAssignment(JazykParser::MultipleAssignmentContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitIfStatement(JazykParser::IfStatementContext *ctx) override {
     return visitChildren(ctx);
   }
