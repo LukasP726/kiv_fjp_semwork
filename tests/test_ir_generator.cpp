@@ -472,6 +472,64 @@ void testRepeatUntil() {
     assert(foundAssignment);
 }
 
+
+void testDoWhile() {
+    auto result = compile(
+        "celočíselná proměnná x je 0\n"
+        "dělej\n"
+        "    x je x plus 1\n"
+        "dokud x je menší než 10\n"
+    );
+
+    const auto& instructions = result.instructions();
+
+    const ir::JumpIfFalse* doWhileJump = nullptr;
+    std::size_t doWhileJumpIndex = 0;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        if (const auto* jump =
+                std::get_if<ir::JumpIfFalse>(&instructions[i])) {
+            doWhileJump = jump;
+            doWhileJumpIndex = i;
+        }
+    }
+
+    assert(doWhileJump != nullptr);
+
+    const std::size_t loopStart =
+        findLabelDefinition(instructions, doWhileJump->target);
+
+    // Zpětný skok musí mířit před vyhodnocení podmínky.
+    assert(loopStart < doWhileJumpIndex);
+
+    // Tělo cyklu musí obsahovat přiřazení.
+    bool foundAssignment = false;
+
+    for (std::size_t i = loopStart + 1; i < doWhileJumpIndex; ++i) {
+        if (std::holds_alternative<ir::StoreVariable>(
+                instructions[i])) {
+            foundAssignment = true;
+            break;
+        }
+    }
+
+    assert(foundAssignment);
+
+    // Podmínka musí být před skokem negována.
+    bool foundLogicalNot = false;
+
+    for (std::size_t i = loopStart + 1; i < doWhileJumpIndex; ++i) {
+        if (const auto* unary =
+                std::get_if<ir::UnaryOperation>(&instructions[i])) {
+            if (unary->op == ir::UnaryOperator::LogicalNot) {
+                foundLogicalNot = true;
+            }
+        }
+    }
+
+    assert(foundLogicalNot);
+}
+
 void testSwitch() {
     auto result = compile(
         "celočíselná proměnná x je 2\n"
@@ -1598,6 +1656,7 @@ int main() {
     testFor();
     testWhile();
     testRepeatUntil();
+    testDoWhile();
     testSwitch();
     testTernary();
     testNestedTernary();

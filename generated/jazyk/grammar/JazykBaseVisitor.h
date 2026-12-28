@@ -59,6 +59,10 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitDoWhileStatement(JazykParser::DoWhileStatementContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitSwitchStatement(JazykParser::SwitchStatementContext *ctx) override {
     return visitChildren(ctx);
   }

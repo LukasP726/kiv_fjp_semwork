@@ -27,11 +27,11 @@ public:
     RuleProgram = 0, RuleStatement = 1, RuleVariableDeclaration = 2, RuleConstantDeclaration = 3, 
     RuleType = 4, RuleAssignment = 5, RuleMultipleAssignment = 6, RuleIfStatement = 7, 
     RuleWhileStatement = 8, RuleForStatement = 9, RuleRepeatUntilStatement = 10, 
-    RuleSwitchStatement = 11, RuleCaseClause = 12, RuleStatementList = 13, 
-    RuleReadStatement = 14, RuleWriteStatement = 15, RuleProcedureDeclaration = 16, 
-    RuleProcedureCall = 17, RuleExpression = 18, RuleLogicalOr = 19, RuleLogicalAnd = 20, 
-    RuleComparison = 21, RuleAdditive = 22, RuleMultiplicative = 23, RuleUnary = 24, 
-    RulePrimary = 25, RuleSeparators = 26
+    RuleDoWhileStatement = 11, RuleSwitchStatement = 12, RuleCaseClause = 13, 
+    RuleStatementList = 14, RuleReadStatement = 15, RuleWriteStatement = 16, 
+    RuleProcedureDeclaration = 17, RuleProcedureCall = 18, RuleExpression = 19, 
+    RuleLogicalOr = 20, RuleLogicalAnd = 21, RuleComparison = 22, RuleAdditive = 23, 
+    RuleMultiplicative = 24, RuleUnary = 25, RulePrimary = 26, RuleSeparators = 27
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -62,6 +62,7 @@ public:
   class WhileStatementContext;
   class ForStatementContext;
   class RepeatUntilStatementContext;
+  class DoWhileStatementContext;
   class SwitchStatementContext;
   class CaseClauseContext;
   class StatementListContext;
@@ -110,6 +111,7 @@ public:
     WhileStatementContext *whileStatement();
     ForStatementContext *forStatement();
     RepeatUntilStatementContext *repeatUntilStatement();
+    DoWhileStatementContext *doWhileStatement();
     SwitchStatementContext *switchStatement();
     ReadStatementContext *readStatement();
     WriteStatementContext *writeStatement();
@@ -284,6 +286,24 @@ public:
   };
 
   RepeatUntilStatementContext* repeatUntilStatement();
+
+  class  DoWhileStatementContext : public antlr4::ParserRuleContext {
+  public:
+    DoWhileStatementContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *DELEJ();
+    StatementListContext *statementList();
+    antlr4::tree::TerminalNode *DOKUD();
+    ExpressionContext *expression();
+    std::vector<SeparatorsContext *> separators();
+    SeparatorsContext* separators(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  DoWhileStatementContext* doWhileStatement();
 
   class  SwitchStatementContext : public antlr4::ParserRuleContext {
   public:

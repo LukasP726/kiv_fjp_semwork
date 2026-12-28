@@ -41,6 +41,8 @@ public:
 
     virtual std::any visitRepeatUntilStatement(JazykParser::RepeatUntilStatementContext *context) = 0;
 
+    virtual std::any visitDoWhileStatement(JazykParser::DoWhileStatementContext *context) = 0;
+
     virtual std::any visitSwitchStatement(JazykParser::SwitchStatementContext *context) = 0;
 
     virtual std::any visitCaseClause(JazykParser::CaseClauseContext *context) = 0;

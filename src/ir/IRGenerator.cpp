@@ -890,6 +890,41 @@ std::any IRGenerator::visitRepeatUntilStatement(
     return {};
 }
 
+std::any IRGenerator::visitDoWhileStatement(
+    JazykParser::DoWhileStatementContext* ctx
+) {
+    const Label startLabel = allocateLabel();
+
+    emit(LabelDefinition{startLabel});
+
+    // Tělo cyklu se provede ještě před prvním vyhodnocením podmínky.
+    for (auto* statement : ctx->statementList()->statement()) {
+        visit(statement);
+    }
+
+    const VirtualRegister condition =
+        std::any_cast<VirtualRegister>(
+            visit(ctx->expression())
+        );
+
+    // Negace podmínky umožní využít existující JumpIfFalse.
+    const VirtualRegister negatedCondition =
+    allocateRegister(semantic::Type::Boolean);
+
+    emit(UnaryOperation{
+        UnaryOperator::LogicalNot,
+        negatedCondition,
+        condition
+    });
+
+    emit(JumpIfFalse{
+        negatedCondition,
+        startLabel
+    });
+
+    return {};
+}
+
 std::any IRGenerator::visitSwitchStatement(
     JazykParser::SwitchStatementContext* ctx
 ) {

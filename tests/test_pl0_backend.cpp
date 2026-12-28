@@ -7,6 +7,64 @@
 #include "ir/IRValidator.h"
 
 
+void testDoWhileCondition() {
+    ir::IRProgram program;
+    auto& main = program.mainProcedure();
+
+    main.nextRegister = 2;
+    main.registerTypes = {
+        semantic::Type::Boolean,
+        semantic::Type::Boolean
+    };
+
+    main.nextLabel = 1;
+
+    main.instructions = {
+        ir::LabelDefinition{0},
+
+        ir::LoadConstant{0, true},
+
+        ir::UnaryOperation{
+            ir::UnaryOperator::LogicalNot,
+            1,
+            0
+        },
+
+        ir::JumpIfFalse{1, 0},
+
+        ir::Return{}
+    };
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(errors.empty());
+
+    backend::PL0Backend backend;
+    const auto instructions = backend.generate(program);
+
+    bool foundLogicalNot = false;
+    bool foundConditionalJump = false;
+
+    for (const auto& instruction : instructions) {
+        if (instruction.opcode == backend::PL0OpCode::OPR &&
+            instruction.argument == 8) {
+            foundLogicalNot = true;
+        }
+
+        if (instruction.opcode == backend::PL0OpCode::JMC) {
+            foundConditionalJump = true;
+
+            // Zpětný skok musí mířit na začátek cyklu.
+            assert(instruction.argument == 1);
+        }
+    }
+
+    assert(foundLogicalNot);
+    assert(foundConditionalJump);
+}
+
+
 
 void testMultipleAssignment() {
     ir::IRProgram program;
@@ -132,6 +190,7 @@ void testCharacterIO() {
 int main() {
     testCharacterIO();
     testMultipleAssignment();
+    testDoWhileCondition();
 
 
     ir::IRProgram program;

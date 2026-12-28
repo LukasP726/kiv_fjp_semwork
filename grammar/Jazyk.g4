@@ -20,6 +20,7 @@ statement
     | whileStatement
     | forStatement
     | repeatUntilStatement
+    | doWhileStatement
     | switchStatement
     | readStatement
     | writeStatement
@@ -68,6 +69,12 @@ forStatement
 
 repeatUntilStatement
     : OPAKUJ separators*
+      statementList
+      DOKUD expression
+    ;
+
+doWhileStatement
+    : DELEJ separators*
       statementList
       DOKUD expression
     ;

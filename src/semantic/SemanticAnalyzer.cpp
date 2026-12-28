@@ -66,6 +66,7 @@ Type SemanticAnalyzer::typeFromContext(
 
     return Type::Boolean;
 }
+
 std::any SemanticAnalyzer::visitProgram(
     JazykParser::ProgramContext* ctx
 ) {
@@ -545,6 +546,28 @@ std::any SemanticAnalyzer::visitRepeatUntilStatement(
         reportError(
             ctx,
             "Podminka cyklu 'opakuj' musi byt logicka."
+        );
+    }
+
+    return {};
+}
+
+std::any SemanticAnalyzer::visitDoWhileStatement(
+    JazykParser::DoWhileStatementContext* ctx
+) {
+    // Tělo cyklu se analyzuje ve vlastním rozsahu.
+    analyzeStatementList(
+        ctx->statementList(),
+        ScopeKind::WhileBlock
+    );
+
+    // Podmínka musí být logická.
+    const Type conditionType = expressionType(ctx->expression());
+
+    if (!isError(conditionType) && !isBoolean(conditionType)) {
+        reportError(
+            ctx,
+            "Podminka cyklu 'do-while' musi byt logicka."
         );
     }
 

@@ -109,6 +109,10 @@ private:
         JazykParser::RepeatUntilStatementContext* ctx
     ) override;
 
+    std::any visitDoWhileStatement(
+        JazykParser::DoWhileStatementContext* ctx
+    ) override;
+
     std::any visitSwitchStatement(
         JazykParser::SwitchStatementContext* ctx
     ) override;

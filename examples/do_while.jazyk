@@ -1,0 +1,7 @@
+celočíselná proměnná x je 0
+
+dělej
+    x je x plus 1
+dokud x je menší než 5
+
+vypiš x
