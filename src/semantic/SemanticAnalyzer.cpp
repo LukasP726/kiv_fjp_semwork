@@ -430,6 +430,55 @@ std::any SemanticAnalyzer::visitMultipleAssignment(
     return {};
 }
 
+std::any SemanticAnalyzer::visitChainedAssignment(
+    JazykParser::ChainedAssignmentContext* ctx
+) {
+    const Type assignedType = expressionType(ctx->expression());
+
+    for (auto* identifier : ctx->IDENTIFIER()) {
+        const std::string name = identifier->getText();
+
+        const Symbol* symbol = symbols_.lookup(name);
+
+        if (symbol == nullptr) {
+            reportError(
+                ctx,
+                "Identifikator '" + name + "' nebyl deklarovan."
+            );
+            continue;
+        }
+
+        if (symbol->kind == SymbolKind::Procedure) {
+            reportError(
+                ctx,
+                "Do procedury '" + name +
+                "' nelze priradit hodnotu."
+            );
+            continue;
+        }
+
+        if (symbol->kind == SymbolKind::Constant) {
+            reportError(
+                ctx,
+                "Do konstanty '" + name +
+                "' nelze priradit hodnotu."
+            );
+            continue;
+        }
+
+        if (!isError(assignedType) &&
+            symbol->type != assignedType) {
+            reportError(
+                ctx,
+                "Prirazovana hodnota ma nespravny typ pro '" +
+                name + "'."
+            );
+        }
+    }
+
+    return {};
+}
+
 std::any SemanticAnalyzer::visitIfStatement(
     JazykParser::IfStatementContext* ctx
 ) {

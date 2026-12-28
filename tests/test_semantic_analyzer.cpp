@@ -660,6 +660,53 @@ int main() {
         1
     );
 
+        // Chained assignment – valid cases
+
+        test(
+            "chained_assignment_integer",
+            "celočíselná proměnná x je 0\n"
+            "celočíselná proměnná y je 0\n"
+            "celočíselná proměnná z je 0\n"
+            "x je y je z je 42\n",
+            true
+        );
+    
+        test(
+            "chained_assignment_boolean",
+            "logická proměnná x je nepravda\n"
+            "logická proměnná y je nepravda\n"
+            "x je y je pravda\n",
+            true
+        );
+    
+        // Chained assignment – invalid cases
+    
+        test(
+            "chained_assignment_undeclared",
+            "celočíselná proměnná x je 0\n"
+            "x je y je 1\n",
+            false,
+            1
+        );
+    
+        test(
+            "chained_assignment_constant",
+            "celočíselná konstanta x je 1\n"
+            "celočíselná proměnná y je 0\n"
+            "x je y je 2\n",
+            false,
+            1
+        );
+    
+        test(
+            "chained_assignment_type_mismatch",
+            "celočíselná proměnná x je 0\n"
+            "logická proměnná y je nepravda\n"
+            "x je y je 1\n",
+            false,
+            1
+        );
+
 
     std::cout
         << "\nVýsledky: "

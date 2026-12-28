@@ -25,13 +25,14 @@ public:
 
   enum {
     RuleProgram = 0, RuleStatement = 1, RuleVariableDeclaration = 2, RuleConstantDeclaration = 3, 
-    RuleType = 4, RuleAssignment = 5, RuleMultipleAssignment = 6, RuleIfStatement = 7, 
-    RuleWhileStatement = 8, RuleForStatement = 9, RuleRepeatUntilStatement = 10, 
-    RuleDoWhileStatement = 11, RuleSwitchStatement = 12, RuleCaseClause = 13, 
-    RuleStatementList = 14, RuleReadStatement = 15, RuleWriteStatement = 16, 
-    RuleProcedureDeclaration = 17, RuleProcedureCall = 18, RuleExpression = 19, 
-    RuleLogicalOr = 20, RuleLogicalAnd = 21, RuleComparison = 22, RuleAdditive = 23, 
-    RuleMultiplicative = 24, RuleUnary = 25, RulePrimary = 26, RuleSeparators = 27
+    RuleType = 4, RuleAssignment = 5, RuleChainedAssignment = 6, RuleMultipleAssignment = 7, 
+    RuleIfStatement = 8, RuleWhileStatement = 9, RuleForStatement = 10, 
+    RuleRepeatUntilStatement = 11, RuleDoWhileStatement = 12, RuleSwitchStatement = 13, 
+    RuleCaseClause = 14, RuleStatementList = 15, RuleReadStatement = 16, 
+    RuleWriteStatement = 17, RuleProcedureDeclaration = 18, RuleProcedureCall = 19, 
+    RuleExpression = 20, RuleLogicalOr = 21, RuleLogicalAnd = 22, RuleComparison = 23, 
+    RuleAdditive = 24, RuleMultiplicative = 25, RuleUnary = 26, RulePrimary = 27, 
+    RuleSeparators = 28
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -57,6 +58,7 @@ public:
   class ConstantDeclarationContext;
   class TypeContext;
   class AssignmentContext;
+  class ChainedAssignmentContext;
   class MultipleAssignmentContext;
   class IfStatementContext;
   class WhileStatementContext;
@@ -105,6 +107,7 @@ public:
     virtual size_t getRuleIndex() const override;
     VariableDeclarationContext *variableDeclaration();
     ConstantDeclarationContext *constantDeclaration();
+    ChainedAssignmentContext *chainedAssignment();
     AssignmentContext *assignment();
     MultipleAssignmentContext *multipleAssignment();
     IfStatementContext *ifStatement();
@@ -186,6 +189,23 @@ public:
   };
 
   AssignmentContext* assignment();
+
+  class  ChainedAssignmentContext : public antlr4::ParserRuleContext {
+  public:
+    ChainedAssignmentContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    std::vector<antlr4::tree::TerminalNode *> IDENTIFIER();
+    antlr4::tree::TerminalNode* IDENTIFIER(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> JE();
+    antlr4::tree::TerminalNode* JE(size_t i);
+    ExpressionContext *expression();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ChainedAssignmentContext* chainedAssignment();
 
   class  MultipleAssignmentContext : public antlr4::ParserRuleContext {
   public:

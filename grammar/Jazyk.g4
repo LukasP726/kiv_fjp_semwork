@@ -14,6 +14,7 @@ program
 statement
     : variableDeclaration
     | constantDeclaration
+    | chainedAssignment
     | assignment
     | multipleAssignment
     | ifStatement
@@ -42,6 +43,10 @@ type
 
 assignment
     : IDENTIFIER JE expression
+    ;
+
+chainedAssignment
+    : IDENTIFIER (JE IDENTIFIER)+ JE expression
     ;
 
 multipleAssignment

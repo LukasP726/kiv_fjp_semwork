@@ -689,6 +689,43 @@ std::any IRGenerator::visitMultipleAssignment(
     return {};
 }
 
+std::any IRGenerator::visitChainedAssignment(
+    JazykParser::ChainedAssignmentContext* ctx
+) {
+    // Pravý výraz vyhodnotíme pouze jednou.
+    const VirtualRegister value =
+        std::any_cast<VirtualRegister>(visit(ctx->expression()));
+
+    // Výsledek přiřadíme postupně všem cílovým proměnným.
+    for (auto* identifier : ctx->IDENTIFIER()) {
+        const std::string name = identifier->getText();
+
+        const semantic::Symbol* symbol =
+            semanticAnalyzer_.symbolTable().lookupFromScope(
+                name,
+                scopeIdFor(ctx)
+            );
+
+        if (!symbol ||
+            symbol->kind != semantic::SymbolKind::Variable) {
+            throw std::runtime_error(
+                "Interni chyba IR generatoru: neplatny cil prirazeni " +
+                name
+            );
+        }
+
+        emit(StoreVariable{
+            SymbolRef{
+                symbol->scopeId,
+                symbol->name
+            },
+            value
+        });
+    }
+
+    return {};
+}
+
 std::any IRGenerator::visitIfStatement(
     JazykParser::IfStatementContext* ctx
 ) {

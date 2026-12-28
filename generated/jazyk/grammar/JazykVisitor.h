@@ -31,6 +31,8 @@ public:
 
     virtual std::any visitAssignment(JazykParser::AssignmentContext *context) = 0;
 
+    virtual std::any visitChainedAssignment(JazykParser::ChainedAssignmentContext *context) = 0;
+
     virtual std::any visitMultipleAssignment(JazykParser::MultipleAssignmentContext *context) = 0;
 
     virtual std::any visitIfStatement(JazykParser::IfStatementContext *context) = 0;
