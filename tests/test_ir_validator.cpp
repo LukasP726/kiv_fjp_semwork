@@ -1108,6 +1108,68 @@ void testRejectsProcedureWithEmptyName() {
     assert(!errors.empty());
 }
 
+
+void testAcceptsCallWithValidArgument() {
+    ir::IRProgram program;
+
+    auto& main = program.mainProcedure();
+    main.nextRegister = 1;
+    main.registerTypes.push_back(semantic::Type::Integer);
+
+    main.instructions.push_back(
+        ir::LoadConstant{0, 42}
+    );
+
+    auto& procedure = program.addProcedure("printValue", 1);
+
+    main.instructions.push_back(
+        ir::Call{"printValue", {0}}
+    );
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(errors.empty());
+}
+
+void testRejectsCallWithUndefinedArgumentRegister() {
+    ir::IRProgram program;
+
+    auto& procedure = program.addProcedure("printValue", 1);
+
+    program.mainProcedure().instructions.push_back(
+        ir::Call{"printValue", {0}}
+    );
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(!errors.empty());
+}
+
+void testRejectsCallWithOutOfRangeArgumentRegister() {
+    ir::IRProgram program;
+
+    auto& main = program.mainProcedure();
+    main.nextRegister = 1;
+    main.registerTypes.push_back(semantic::Type::Integer);
+
+    auto& procedure = program.addProcedure("printValue", 1);
+
+    main.instructions.push_back(
+        ir::LoadConstant{0, 42}
+    );
+
+    main.instructions.push_back(
+        ir::Call{"printValue", {1}}
+    );
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(!errors.empty());
+}
+
 int main() {
     testAcceptsRegisterDefinedInDominatingBlock();
     testAcceptsDefinitionAfterUseInInstructionOrder();
@@ -1115,6 +1177,9 @@ int main() {
     testRejectsRegisterDefinedInUnreachableBlock();
     testAcceptsEmptyProcedure();
     testAcceptsValidProgram();
+    testAcceptsCallWithValidArgument();
+    testRejectsCallWithUndefinedArgumentRegister();
+    testRejectsCallWithOutOfRangeArgumentRegister();
     testRejectsDuplicateRegisterDefinition();
     testRejectsRegisterUsedBeforeDefinition();
     testRejectsInvalidRegister();

@@ -103,6 +103,7 @@ struct WriteCharacter {
 
 struct Call {
     std::string procedure;
+    std::vector<VirtualRegister> arguments;
 };
 
 struct LabelDefinition {

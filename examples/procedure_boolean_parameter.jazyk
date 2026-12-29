@@ -1,0 +1,10 @@
+procedura vypisStav(logická hodnota)
+    pokud hodnota pak
+        vypiš 1
+    jinak
+        vypiš 0
+    konec
+konec
+
+zavolej vypisStav(pravda)
+zavolej vypisStav(nepravda)

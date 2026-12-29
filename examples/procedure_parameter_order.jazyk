@@ -1,0 +1,6 @@
+procedura spoj(celočíselná x, celočíselná y)
+    celočíselná proměnná vysledek je x krát 100 plus y
+    vypiš vysledek
+konec
+
+zavolej spoj(10, 20)

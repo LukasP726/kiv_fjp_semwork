@@ -83,6 +83,33 @@ void PL0Backend::prepareProcedure(
     currentScopeId_ = procedure.scopeId;
     currentFrameAddress_ = 3;
 
+    // Parametry lezi pred hlavickou aktualniho ramce.
+    const int parameterCount =
+    static_cast<int>(procedure.parameters.size());
+
+    for (int i = 0; i < parameterCount; ++i) {
+    const auto& parameter = procedure.parameters[i];
+
+    auto& scopeAddresses =
+        variableAddresses_[parameter.scopeId];
+
+    if (scopeAddresses.find(parameter.name) !=
+        scopeAddresses.end()) {
+        throw std::runtime_error(
+            "PL0 backend: duplicitni alokace parametru "
+            + parameter.name
+        );
+    }
+
+    scopeAddresses.emplace(
+        parameter.name,
+        PL0SymbolAddress{
+            0,
+            -parameterCount + i
+        }
+    );
+    }
+
     registerAddresses_.clear();
 
     // Kazdy virtualni registr dostane vlastni slot.
@@ -424,9 +451,18 @@ void PL0Backend::generateProcedure(
         emit(OpCode::WRI, 0, 0);
 
     } else if (const auto* call =
-                   std::get_if<ir::Call>(&instruction)) {
+        std::get_if<ir::Call>(&instruction)) {
 
         const int level = currentScopeId_ == 0 ? 0 : 1;
+
+        // Argumenty ulozime na zasobnik v poradi deklarace.
+        for (const auto argument : call->arguments) {
+            emit(
+                OpCode::LOD,
+                0,
+                registerAddress(argument)
+            );
+        }
 
         const std::size_t index = instructions_.size();
 
@@ -437,6 +473,15 @@ void PL0Backend::generateProcedure(
             call->procedure,
             level
         });
+
+        // Po navratu uvolnime prostor argumentu.
+        if (!call->arguments.empty()) {
+            emit(
+                OpCode::INT,
+                0,
+                -static_cast<int>(call->arguments.size())
+            );
+        }
 
     } else if (std::holds_alternative<ir::Return>(instruction)) {
 

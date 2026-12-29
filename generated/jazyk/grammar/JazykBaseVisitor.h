@@ -91,7 +91,19 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitParameterList(JazykParser::ParameterListContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitParameterDeclaration(JazykParser::ParameterDeclarationContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitProcedureCall(JazykParser::ProcedureCallContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitArgumentList(JazykParser::ArgumentListContext *ctx) override {
     return visitChildren(ctx);
   }
 

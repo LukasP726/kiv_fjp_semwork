@@ -108,11 +108,28 @@ writeStatement
     ;
 
 procedureDeclaration
-    : PROCEDURA IDENTIFIER separators* statementList KONEC
+    : PROCEDURA IDENTIFIER
+      (LPAREN parameterList? RPAREN)?
+      separators*
+      statementList
+      KONEC
+    ;
+
+parameterList
+    : parameterDeclaration (COMMA parameterDeclaration)*
+    ;
+
+parameterDeclaration
+    : type IDENTIFIER
     ;
 
 procedureCall
     : ZAVOLEJ IDENTIFIER
+      (LPAREN argumentList? RPAREN)?
+    ;
+
+argumentList
+    : expression (COMMA expression)*
     ;
 
 // -------------------- Expressions ---------------------------

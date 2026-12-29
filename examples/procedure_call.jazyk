@@ -1,0 +1,9 @@
+procedura zmen(celočíselná hodnota)
+    hodnota je 99
+konec
+
+celočíselná proměnná x je 10
+
+zavolej zmen(x)
+
+vypiš x

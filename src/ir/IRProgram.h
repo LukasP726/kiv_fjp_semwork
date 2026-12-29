@@ -11,6 +11,8 @@ namespace ir {
 struct IRProcedure {
     std::string name;
     std::size_t scopeId;
+    std::vector<SymbolRef> parameters;
+    std::vector<semantic::Type> parameterTypes;
 
     std::vector<IRInstruction> instructions;
     std::vector<semantic::Type> registerTypes;
@@ -46,6 +48,8 @@ public:
             scopeId,
             {},
             {},
+            {},
+            {},
             0,
             0
         });
@@ -57,6 +61,8 @@ private:
     IRProcedure mainProcedure_{
         "<main>",
         0,
+        {},
+        {},
         {},
         {},
         0,

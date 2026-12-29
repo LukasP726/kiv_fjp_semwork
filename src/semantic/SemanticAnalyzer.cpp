@@ -5,6 +5,8 @@
 #include <string>
 #include <stdexcept>
 #include <unordered_set>
+#include <algorithm>
+#include <vector>
 
 namespace semantic {
 
@@ -105,8 +107,19 @@ void SemanticAnalyzer::registerProcedures(
                 procedure->getStart()->getLine(),
                 procedure->getStart()->getCharPositionInLine() + 1
             },
-            std::nullopt
+            std::nullopt,
+            {}
         };
+
+
+        if (procedure->parameterList() != nullptr) {
+            for (auto* parameter :
+                 procedure->parameterList()->parameterDeclaration()) {
+                symbol.parameterTypes.push_back(
+                    typeFromContext(parameter->type())
+                );
+            }
+        }
 
         if (!symbols_.declare(std::move(symbol))) {
             reportError(
@@ -124,6 +137,38 @@ std::any SemanticAnalyzer::visitProcedureDeclaration(
     symbols_.enterScope(ScopeKind::Procedure);
 
     scopeIds_[ctx] = symbols_.currentScopeId();
+
+
+    if (ctx->parameterList() != nullptr) {
+        for (auto* parameter :
+             ctx->parameterList()->parameterDeclaration()) {
+
+            const std::string name =
+                parameter->IDENTIFIER()->getText();
+
+            Symbol symbol{
+                name,
+                SymbolKind::Variable,
+                typeFromContext(parameter->type()),
+                symbols_.currentScopeId(),
+                {
+                    parameter->getStart()->getLine(),
+                    parameter->getStart()->getCharPositionInLine() + 1
+                },
+                std::nullopt,
+                {}
+            };
+
+            if (!symbols_.declare(std::move(symbol))) {
+                reportError(
+                    parameter,
+                    "Identifikator '" + name +
+                    "' je v tomto rozsahu jiz deklarovan."
+                );
+            }
+        }
+    }
+
 
     for (auto* statement : ctx->statementList()->statement()) {
         visit(statement);
@@ -156,6 +201,43 @@ std::any SemanticAnalyzer::visitProcedureCall(
             "Identifikator '" + name +
             "' neni procedura."
         );
+
+        return {};
+    }
+
+    const auto arguments = ctx->argumentList()
+        ? ctx->argumentList()->expression()
+        : std::vector<JazykParser::ExpressionContext*>{};
+
+    if (arguments.size() != symbol->parameterTypes.size()) {
+        reportError(
+            ctx,
+            "Procedura '" + name +
+            "' ocekava " +
+            std::to_string(symbol->parameterTypes.size()) +
+            " argumentu, ale bylo predano " +
+            std::to_string(arguments.size()) + "."
+        );
+    }
+
+    const std::size_t count = std::min(
+        arguments.size(),
+        symbol->parameterTypes.size()
+    );
+
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const Type argumentType = expressionType(arguments[i]);
+
+        if (i < count &&
+            !isError(argumentType) &&
+            argumentType != symbol->parameterTypes[i]) {
+            reportError(
+                arguments[i],
+                "Argument " + std::to_string(i + 1) +
+                " procedury '" + name +
+                "' ma nespravny typ."
+            );
+        }
     }
 
     return {};
@@ -184,7 +266,8 @@ std::any SemanticAnalyzer::visitVariableDeclaration(
         symbols_.currentScopeId(),
         {ctx->getStart()->getLine(),
          ctx->getStart()->getCharPositionInLine() + 1},
-        std::nullopt
+        std::nullopt,
+        {}
     };
 
     if (!symbols_.declare(std::move(symbol))) {
@@ -286,7 +369,8 @@ std::any SemanticAnalyzer::visitConstantDeclaration(
             ctx->getStart()->getLine(),
             ctx->getStart()->getCharPositionInLine() + 1
         },
-        value
+        value,
+        {}
     };
 
     if (!symbols_.declare(std::move(symbol))) {

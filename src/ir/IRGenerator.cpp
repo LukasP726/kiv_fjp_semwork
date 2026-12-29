@@ -1039,6 +1039,40 @@ std::any IRGenerator::visitProcedureDeclaration(
 
     currentProcedure_ = &procedure;
 
+    if (ctx->parameterList() != nullptr) {
+        for (auto* parameter :
+             ctx->parameterList()->parameterDeclaration()) {
+    
+            const std::string parameterName =
+                parameter->IDENTIFIER()->getText();
+    
+            const std::size_t parameterScopeId =
+                scopeIdFor(parameter);
+    
+            const semantic::Symbol* symbol =
+                semanticAnalyzer_.symbolTable().lookupFromScope(
+                    parameterName,
+                    parameterScopeId
+                );
+    
+            if (symbol == nullptr) {
+                throw std::runtime_error(
+                    "Interni chyba IR generatoru: nenalezen parametr "
+                    + parameterName
+                );
+            }
+    
+            procedure.parameters.push_back(
+                SymbolRef{
+                    parameterScopeId,
+                    parameterName
+                }
+            );
+    
+            procedure.parameterTypes.push_back(symbol->type);
+        }
+    }
+
     for (auto* statement : ctx->statementList()->statement()) {
         visit(statement);
     }
@@ -1067,7 +1101,22 @@ std::any IRGenerator::visitProcedureCall(
         );
     }
 
-    emit(Call{name});
+    std::vector<VirtualRegister> arguments;
+
+    if (ctx->argumentList() != nullptr) {
+        for (auto* expression :
+             ctx->argumentList()->expression()) {
+
+            arguments.push_back(
+                std::any_cast<VirtualRegister>(visit(expression))
+            );
+        }
+    }
+
+    emit(Call{
+        name,
+        std::move(arguments)
+    });
 
     return {};
 }

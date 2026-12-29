@@ -128,6 +128,38 @@ void IRValidator::validateProcedure(
         }
     }
 
+
+        // Registrace parametru procedury.
+        if (procedure.parameters.size() != procedure.parameterTypes.size()) {
+            errors.push_back(
+                prefix + "parameter metadata size does not match parameter count"
+            );
+        } else {
+            for (std::size_t i = 0; i < procedure.parameters.size(); ++i) {
+                const auto& parameter = procedure.parameters[i];
+                const auto type = procedure.parameterTypes[i];
+
+                if (type != semantic::Type::Integer &&
+                    type != semantic::Type::Boolean) {
+                    errors.push_back(
+                        prefix + "parameter has invalid type: " + parameter.name
+                    );
+                    continue;
+                }
+
+                auto& scopeVariables = declaredVariables[parameter.scopeId];
+
+                const auto [it, inserted] =
+                    scopeVariables.emplace(parameter.name, type);
+
+                if (!inserted) {
+                    errors.push_back(
+                        prefix + "duplicate parameter declaration: " + parameter.name
+                    );
+                }
+            }
+        }
+
     for (const auto& instruction : procedure.instructions) {
         if (const auto* declaration =
                 std::get_if<DeclareVariable>(&instruction)) {
@@ -475,7 +507,7 @@ void IRValidator::validateProcedure(
  
             } else if constexpr (std::is_same_v<T, WriteCharacter>) {
                 validateRegister(op.value);
- 
+            
                 if (
                     op.value < procedure.registerTypes.size() &&
                     procedure.registerTypes[op.value] != semantic::Type::Integer
@@ -484,7 +516,12 @@ void IRValidator::validateProcedure(
                         prefix + "WriteCharacter value must have Integer type"
                     );
                 }
-
+            
+            } else if constexpr (std::is_same_v<T, Call>) {
+                for (const VirtualRegister argument : op.arguments) {
+                    validateRegister(argument);
+                }
+            
             } else if constexpr (std::is_same_v<T, LabelDefinition>) {
                 ++labelDefinitions[op.label];
             }

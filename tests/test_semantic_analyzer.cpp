@@ -553,6 +553,113 @@ int main() {
         1
     );
 
+        // --------------------------------------------------------
+    // Procedury s parametry
+    // --------------------------------------------------------
+
+    test(
+        "Procedure with integer parameters",
+        "procedura secti(celočíselná x, celočíselná y)\n"
+        "    celočíselná proměnná vysledek je x plus y\n"
+        "    vypiš vysledek\n"
+        "konec\n"
+        "zavolej secti(10, 20)\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure with boolean parameter",
+        "procedura over(logická stav)\n"
+        "    vypiš stav\n"
+        "konec\n"
+        "zavolej over(pravda)\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure parameter assignment",
+        "procedura zmen(celočíselná x)\n"
+        "    x je 42\n"
+        "    vypiš x\n"
+        "konec\n"
+        "zavolej zmen(10)\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure parameter count too small",
+        "procedura secti(celočíselná x, celočíselná y)\n"
+        "    vypiš x\n"
+        "konec\n"
+        "zavolej secti(10)\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure parameter count too large",
+        "procedura secti(celočíselná x)\n"
+        "    vypiš x\n"
+        "konec\n"
+        "zavolej secti(10, 20)\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure parameter type mismatch",
+        "procedura over(celočíselná x)\n"
+        "    vypiš x\n"
+        "konec\n"
+        "zavolej over(pravda)\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure parameter undeclared in body",
+        "procedura test(celočíselná x)\n"
+        "    vypiš y\n"
+        "konec\n",
+        false,
+        1
+    );
+
+    test(
+        "Duplicate procedure parameter",
+        "procedura test(celočíselná x, logická x)\n"
+        "    vypiš x\n"
+        "konec\n",
+        false,
+        1
+    );
+
+    test(
+        "Procedure parameter count zero",
+        "procedura test()\n"
+        "    vypiš 42\n"
+        "konec\n"
+        "zavolej test()\n",
+        true,
+        0
+    );
+
+    test(
+        "Procedure with parameters declared later",
+        "procedura prvni(celočíselná x)\n"
+        "    zavolej druha(x)\n"
+        "konec\n"
+        "procedura druha(celočíselná y)\n"
+        "    vypiš y\n"
+        "konec\n"
+        "zavolej prvni(42)\n",
+        true,
+        0
+    );
+
     // Ternary operator – valid cases
 
     test(

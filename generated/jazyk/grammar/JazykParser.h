@@ -29,10 +29,11 @@ public:
     RuleIfStatement = 8, RuleWhileStatement = 9, RuleForStatement = 10, 
     RuleRepeatUntilStatement = 11, RuleDoWhileStatement = 12, RuleSwitchStatement = 13, 
     RuleCaseClause = 14, RuleStatementList = 15, RuleReadStatement = 16, 
-    RuleWriteStatement = 17, RuleProcedureDeclaration = 18, RuleProcedureCall = 19, 
-    RuleExpression = 20, RuleLogicalOr = 21, RuleLogicalAnd = 22, RuleComparison = 23, 
-    RuleAdditive = 24, RuleMultiplicative = 25, RuleUnary = 26, RulePrimary = 27, 
-    RuleSeparators = 28
+    RuleWriteStatement = 17, RuleProcedureDeclaration = 18, RuleParameterList = 19, 
+    RuleParameterDeclaration = 20, RuleProcedureCall = 21, RuleArgumentList = 22, 
+    RuleExpression = 23, RuleLogicalOr = 24, RuleLogicalAnd = 25, RuleComparison = 26, 
+    RuleAdditive = 27, RuleMultiplicative = 28, RuleUnary = 29, RulePrimary = 30, 
+    RuleSeparators = 31
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -71,7 +72,10 @@ public:
   class ReadStatementContext;
   class WriteStatementContext;
   class ProcedureDeclarationContext;
+  class ParameterListContext;
+  class ParameterDeclarationContext;
   class ProcedureCallContext;
+  class ArgumentListContext;
   class ExpressionContext;
   class LogicalOrContext;
   class LogicalAndContext;
@@ -417,8 +421,11 @@ public:
     antlr4::tree::TerminalNode *IDENTIFIER();
     StatementListContext *statementList();
     antlr4::tree::TerminalNode *KONEC();
+    antlr4::tree::TerminalNode *LPAREN();
+    antlr4::tree::TerminalNode *RPAREN();
     std::vector<SeparatorsContext *> separators();
     SeparatorsContext* separators(size_t i);
+    ParameterListContext *parameterList();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
@@ -427,11 +434,27 @@ public:
 
   ProcedureDeclarationContext* procedureDeclaration();
 
-  class  ProcedureCallContext : public antlr4::ParserRuleContext {
+  class  ParameterListContext : public antlr4::ParserRuleContext {
   public:
-    ProcedureCallContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    ParameterListContext(antlr4::ParserRuleContext *parent, size_t invokingState);
     virtual size_t getRuleIndex() const override;
-    antlr4::tree::TerminalNode *ZAVOLEJ();
+    std::vector<ParameterDeclarationContext *> parameterDeclaration();
+    ParameterDeclarationContext* parameterDeclaration(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> COMMA();
+    antlr4::tree::TerminalNode* COMMA(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ParameterListContext* parameterList();
+
+  class  ParameterDeclarationContext : public antlr4::ParserRuleContext {
+  public:
+    ParameterDeclarationContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    TypeContext *type();
     antlr4::tree::TerminalNode *IDENTIFIER();
 
 
@@ -439,7 +462,40 @@ public:
    
   };
 
+  ParameterDeclarationContext* parameterDeclaration();
+
+  class  ProcedureCallContext : public antlr4::ParserRuleContext {
+  public:
+    ProcedureCallContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *ZAVOLEJ();
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *LPAREN();
+    antlr4::tree::TerminalNode *RPAREN();
+    ArgumentListContext *argumentList();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
   ProcedureCallContext* procedureCall();
+
+  class  ArgumentListContext : public antlr4::ParserRuleContext {
+  public:
+    ArgumentListContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    std::vector<ExpressionContext *> expression();
+    ExpressionContext* expression(size_t i);
+    std::vector<antlr4::tree::TerminalNode *> COMMA();
+    antlr4::tree::TerminalNode* COMMA(size_t i);
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ArgumentListContext* argumentList();
 
   class  ExpressionContext : public antlr4::ParserRuleContext {
   public:

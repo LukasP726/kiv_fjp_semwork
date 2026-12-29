@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <variant>
+#include <vector>
 
 #include "Type.h"
 
@@ -26,6 +27,8 @@ struct Symbol {
 
     // Vyplněno pouze pro konstanty.
     std::optional<ConstantValue> constantValue;
+    // Typy parametrů procedury v pořadí deklarace.
+    std::vector<Type> parameterTypes;
 };
 
 } // namespace seman

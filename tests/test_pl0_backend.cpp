@@ -7,6 +7,148 @@
 #include "ir/IRValidator.h"
 
 
+void testProcedureMultipleValueParameters() {
+    ir::IRProgram program;
+
+    auto& main = program.mainProcedure();
+
+    main.nextRegister = 2;
+    main.registerTypes = {
+        semantic::Type::Integer,
+        semantic::Type::Integer
+    };
+
+    main.instructions = {
+        ir::LoadConstant{0, 10},
+        ir::LoadConstant{1, 20},
+        ir::Call{"worker", {0, 1}},
+        ir::Return{}
+    };
+
+    auto& procedure = program.addProcedure("worker", 1);
+
+    procedure.parameters = {
+        {1, "x"},
+        {1, "y"}
+    };
+
+    procedure.nextRegister = 2;
+    procedure.registerTypes = {
+        semantic::Type::Integer,
+        semantic::Type::Integer
+    };
+
+    procedure.instructions = {
+        ir::LoadVariable{0, {1, "x"}},
+        ir::LoadVariable{1, {1, "y"}},
+        ir::Return{}
+    };
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(errors.empty());
+
+    backend::PL0Backend backend;
+    const auto instructions = backend.generate(program);
+
+    bool foundFirstParameter = false;
+    bool foundSecondParameter = false;
+    bool foundCleanup = false;
+
+    for (const auto& instruction : instructions) {
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
+            instruction.level == 0 &&
+            instruction.argument == -2) {
+            foundFirstParameter = true;
+        }
+
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
+            instruction.level == 0 &&
+            instruction.argument == -1) {
+            foundSecondParameter = true;
+        }
+
+        if (instruction.opcode == backend::PL0OpCode::INT &&
+            instruction.argument == -2) {
+            foundCleanup = true;
+        }
+    }
+
+    assert(foundFirstParameter);
+    assert(foundSecondParameter);
+    assert(foundCleanup);
+}
+
+void testProcedureValueParameter() {
+    ir::IRProgram program;
+
+    auto& main = program.mainProcedure();
+
+    main.nextRegister = 1;
+    main.registerTypes = {
+        semantic::Type::Integer
+    };
+
+    main.instructions = {
+        ir::LoadConstant{0, 42},
+        ir::Call{"worker", {0}},
+        ir::Return{}
+    };
+
+    auto& procedure = program.addProcedure("worker", 1);
+
+    procedure.parameters.push_back({1, "value"});
+
+    procedure.nextRegister = 1;
+    procedure.registerTypes = {
+        semantic::Type::Integer
+    };
+
+    procedure.instructions = {
+        ir::LoadVariable{0, {1, "value"}},
+        ir::Return{}
+    };
+
+    ir::IRValidator validator;
+    const auto errors = validator.validate(program);
+
+    assert(errors.empty());
+
+    backend::PL0Backend backend;
+    const auto instructions = backend.generate(program);
+
+    bool foundArgumentPush = false;
+    bool foundParameterLoad = false;
+    bool foundArgumentCleanup = false;
+
+    for (std::size_t i = 0; i < instructions.size(); ++i) {
+        const auto& instruction = instructions[i];
+
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
+            instruction.level == 0 &&
+            instruction.argument == 3) {
+            foundArgumentPush = true;
+        }
+
+        if (instruction.opcode == backend::PL0OpCode::LOD &&
+            instruction.level == 0 &&
+            instruction.argument == -1) {
+            foundParameterLoad = true;
+        }
+
+        if (instruction.opcode == backend::PL0OpCode::INT &&
+            instruction.argument == -1) {
+            foundArgumentCleanup = true;
+        }
+    }
+
+    assert(foundArgumentPush);
+    assert(foundParameterLoad);
+    assert(foundArgumentCleanup);
+}
+
+
 void testDoWhileCondition() {
     ir::IRProgram program;
     auto& main = program.mainProcedure();
@@ -191,6 +333,8 @@ int main() {
     testCharacterIO();
     testMultipleAssignment();
     testDoWhileCondition();
+    testProcedureValueParameter();
+    testProcedureMultipleValueParameters();
 
 
     ir::IRProgram program;
