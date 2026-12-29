@@ -16,11 +16,11 @@ public:
     KONSTANTA = 6, POKUD = 7, PAK = 8, JINAK = 9, DOKUD = 10, PRO = 11, 
     OD = 12, DO = 13, DELEJ = 14, KONEC = 15, OPAKUJ = 16, VYBER = 17, PRIPAD = 18, 
     DVOJBODKA = 19, PRECTI = 20, VYPIS = 21, PRAVDA = 22, NEPRAVDA = 23, 
-    JE_VETSI_NEBO_ROVNO = 24, JE_MENSI_NEBO_ROVNO = 25, JE_VETSI_NEZ = 26, 
-    JE_MENSI_NEZ = 27, JE_ROVNO = 28, NENI_ROVNO = 29, PLUS = 30, MINUS = 31, 
-    KRAT = 32, DELENO = 33, NEBO = 34, NE = 35, A = 36, JE = 37, LPAREN = 38, 
-    RPAREN = 39, SEMICOLON = 40, QUESTION = 41, COMMA = 42, INTEGER = 43, 
-    IDENTIFIER = 44, COMMENT = 45, NEWLINE = 46, WS = 47
+    VRACI = 24, VRAT = 25, JE_VETSI_NEBO_ROVNO = 26, JE_MENSI_NEBO_ROVNO = 27, 
+    JE_VETSI_NEZ = 28, JE_MENSI_NEZ = 29, JE_ROVNO = 30, NENI_ROVNO = 31, 
+    PLUS = 32, MINUS = 33, KRAT = 34, DELENO = 35, NEBO = 36, NE = 37, A = 38, 
+    JE = 39, LPAREN = 40, RPAREN = 41, SEMICOLON = 42, QUESTION = 43, COMMA = 44, 
+    INTEGER = 45, IDENTIFIER = 46, COMMENT = 47, NEWLINE = 48, WS = 49
   };
 
   enum {
@@ -29,11 +29,11 @@ public:
     RuleIfStatement = 8, RuleWhileStatement = 9, RuleForStatement = 10, 
     RuleRepeatUntilStatement = 11, RuleDoWhileStatement = 12, RuleSwitchStatement = 13, 
     RuleCaseClause = 14, RuleStatementList = 15, RuleReadStatement = 16, 
-    RuleWriteStatement = 17, RuleProcedureDeclaration = 18, RuleParameterList = 19, 
-    RuleParameterDeclaration = 20, RuleProcedureCall = 21, RuleArgumentList = 22, 
-    RuleExpression = 23, RuleLogicalOr = 24, RuleLogicalAnd = 25, RuleComparison = 26, 
-    RuleAdditive = 27, RuleMultiplicative = 28, RuleUnary = 29, RulePrimary = 30, 
-    RuleSeparators = 31
+    RuleWriteStatement = 17, RuleProcedureDeclaration = 18, RuleReturnStatement = 19, 
+    RuleParameterList = 20, RuleParameterDeclaration = 21, RuleProcedureCall = 22, 
+    RuleFunctionCall = 23, RuleArgumentList = 24, RuleExpression = 25, RuleLogicalOr = 26, 
+    RuleLogicalAnd = 27, RuleComparison = 28, RuleAdditive = 29, RuleMultiplicative = 30, 
+    RuleUnary = 31, RulePrimary = 32, RuleSeparators = 33
   };
 
   explicit JazykParser(antlr4::TokenStream *input);
@@ -72,9 +72,11 @@ public:
   class ReadStatementContext;
   class WriteStatementContext;
   class ProcedureDeclarationContext;
+  class ReturnStatementContext;
   class ParameterListContext;
   class ParameterDeclarationContext;
   class ProcedureCallContext;
+  class FunctionCallContext;
   class ArgumentListContext;
   class ExpressionContext;
   class LogicalOrContext;
@@ -123,6 +125,7 @@ public:
     ReadStatementContext *readStatement();
     WriteStatementContext *writeStatement();
     ProcedureCallContext *procedureCall();
+    ReturnStatementContext *returnStatement();
 
 
     virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
@@ -423,6 +426,8 @@ public:
     antlr4::tree::TerminalNode *KONEC();
     antlr4::tree::TerminalNode *LPAREN();
     antlr4::tree::TerminalNode *RPAREN();
+    antlr4::tree::TerminalNode *VRACI();
+    TypeContext *type();
     std::vector<SeparatorsContext *> separators();
     SeparatorsContext* separators(size_t i);
     ParameterListContext *parameterList();
@@ -433,6 +438,20 @@ public:
   };
 
   ProcedureDeclarationContext* procedureDeclaration();
+
+  class  ReturnStatementContext : public antlr4::ParserRuleContext {
+  public:
+    ReturnStatementContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *VRAT();
+    ExpressionContext *expression();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  ReturnStatementContext* returnStatement();
 
   class  ParameterListContext : public antlr4::ParserRuleContext {
   public:
@@ -480,6 +499,22 @@ public:
   };
 
   ProcedureCallContext* procedureCall();
+
+  class  FunctionCallContext : public antlr4::ParserRuleContext {
+  public:
+    FunctionCallContext(antlr4::ParserRuleContext *parent, size_t invokingState);
+    virtual size_t getRuleIndex() const override;
+    antlr4::tree::TerminalNode *IDENTIFIER();
+    antlr4::tree::TerminalNode *LPAREN();
+    antlr4::tree::TerminalNode *RPAREN();
+    ArgumentListContext *argumentList();
+
+
+    virtual std::any accept(antlr4::tree::ParseTreeVisitor *visitor) override;
+   
+  };
+
+  FunctionCallContext* functionCall();
 
   class  ArgumentListContext : public antlr4::ParserRuleContext {
   public:
@@ -625,6 +660,7 @@ public:
     antlr4::tree::TerminalNode *INTEGER();
     antlr4::tree::TerminalNode *PRAVDA();
     antlr4::tree::TerminalNode *NEPRAVDA();
+    FunctionCallContext *functionCall();
     antlr4::tree::TerminalNode *IDENTIFIER();
     antlr4::tree::TerminalNode *LPAREN();
     ExpressionContext *expression();

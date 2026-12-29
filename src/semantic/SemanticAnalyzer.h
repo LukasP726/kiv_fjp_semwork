@@ -126,6 +126,14 @@ public:
     std::any visitProcedureDeclaration(
         JazykParser::ProcedureDeclarationContext* ctx
     ) override;
+
+    std::any visitReturnStatement(
+        JazykParser::ReturnStatementContext* ctx
+    ) override;
+
+    std::any visitFunctionCall(
+        JazykParser::FunctionCallContext* ctx
+    ) override;
     
     std::any visitProcedureCall(
         JazykParser::ProcedureCallContext* ctx
@@ -136,6 +144,7 @@ private:
     SymbolTable symbols_;
     std::vector<SemanticError> errors_;
     std::unordered_map<antlr4::ParserRuleContext*,std::size_t> scopeIds_;
+    std::vector<Type> procedureReturnTypes_;
 
     void reportError(
         antlr4::ParserRuleContext* ctx,

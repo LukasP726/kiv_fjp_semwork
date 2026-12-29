@@ -453,37 +453,78 @@ void PL0Backend::generateProcedure(
     } else if (const auto* call =
         std::get_if<ir::Call>(&instruction)) {
 
-        const int level = currentScopeId_ == 0 ? 0 : 1;
+            const int level = currentScopeId_ == 0 ? 0 : 1;
 
-        // Argumenty ulozime na zasobnik v poradi deklarace.
-        for (const auto argument : call->arguments) {
+            const bool hasResult = call->result.has_value();
+        
+            // Rezervujeme slot pro navratovou hodnotu.
+            if (hasResult) {
+                emit(OpCode::LIT, 0, 0);
+            }
+        
+            // Argumenty ukladame na zasobnik v poradi deklarace.
+            for (const auto argument : call->arguments) {
+                emit(
+                    OpCode::LOD,
+                    0,
+                    registerAddress(argument)
+                );
+            }
+        
+            const std::size_t index = instructions_.size();
+        
+            emit(OpCode::CAL, level, 0);
+        
+            pendingCalls_.push_back({
+                index,
+                call->procedure,
+                level
+            });
+        
+            // Po navratu je obnovena B volajiciho.
+            // Navratovy slot lezi za jeho alokovanym ramcem.
+            if (hasResult) {
+                emit(
+                    OpCode::LOD,
+                    0,
+                    currentFrameAddress_
+                );
+
+                emit(
+                    OpCode::STO,
+                    0,
+                    registerAddress(*call->result)
+                );
+            }
+        
+            // Uvolnime argumenty a pripadny navratovy slot.
+            const int cleanupCount =
+                static_cast<int>(call->arguments.size()) +
+                (hasResult ? 1 : 0);
+        
+            if (cleanupCount > 0) {
+                emit(OpCode::INT, 0, -cleanupCount);
+            }
+
+    } else if (const auto* returnInstruction =
+        std::get_if<ir::Return>(&instruction)) {
+
+        if (returnInstruction->value.has_value()) {
             emit(
                 OpCode::LOD,
                 0,
-                registerAddress(argument)
+                registerAddress(*returnInstruction->value)
             );
-        }
 
-        const std::size_t index = instructions_.size();
+            const int returnSlotOffset =
+                -static_cast<int>(procedure.parameters.size()) - 1;
 
-        emit(OpCode::CAL, level, 0);
-
-        pendingCalls_.push_back({
-            index,
-            call->procedure,
-            level
-        });
-
-        // Po navratu uvolnime prostor argumentu.
-        if (!call->arguments.empty()) {
             emit(
-                OpCode::INT,
+                OpCode::STO,
                 0,
-                -static_cast<int>(call->arguments.size())
+                returnSlotOffset
             );
         }
-
-    } else if (std::holds_alternative<ir::Return>(instruction)) {
 
         emit(OpCode::RET, 0, 0);
 

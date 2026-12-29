@@ -1,0 +1,11 @@
+procedura jePravda() vrací logická
+    vrať pravda
+konec
+
+logická proměnná vysledek je jePravda()
+
+pokud vysledek pak
+    vypiš 1
+jinak
+    vypiš 0
+konec

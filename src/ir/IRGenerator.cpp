@@ -283,6 +283,10 @@ std::any IRGenerator::visitPrimary(
         return result;
     }
 
+    if (ctx->functionCall()) {
+        return visit(ctx->functionCall());
+    }
+
     if (ctx->IDENTIFIER()) {
         const std::string name = ctx->IDENTIFIER()->getText();
 
@@ -1039,6 +1043,12 @@ std::any IRGenerator::visitProcedureDeclaration(
 
     currentProcedure_ = &procedure;
 
+    procedure.returnType =
+    ctx->type() != nullptr
+        ? semanticAnalyzer_.symbolTable()
+              .lookupFromScope(name, scopeId)->type
+        : semantic::Type::Void;
+
     if (ctx->parameterList() != nullptr) {
         for (auto* parameter :
              ctx->parameterList()->parameterDeclaration()) {
@@ -1077,11 +1087,73 @@ std::any IRGenerator::visitProcedureDeclaration(
         visit(statement);
     }
 
-    emit(Return{});
+    if (procedure.returnType == semantic::Type::Void) {
+        emit(Return{});
+    }
 
     currentProcedure_ = previousProcedure;
 
     return {};
+}
+
+std::any IRGenerator::visitReturnStatement(
+    JazykParser::ReturnStatementContext* ctx
+) {
+    const VirtualRegister value =
+        std::any_cast<VirtualRegister>(
+            visit(ctx->expression())
+        );
+
+    emit(Return{value});
+
+    return {};
+}
+
+
+std::any IRGenerator::visitFunctionCall(
+    JazykParser::FunctionCallContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    const semantic::Symbol* symbol =
+        semanticAnalyzer_.symbolTable().lookupFromScope(
+            name,
+            scopeIdFor(ctx)
+        );
+
+    if (!symbol || symbol->kind != semantic::SymbolKind::Procedure) {
+        throw std::runtime_error(
+            "Interni chyba IR generatoru: neznama funkce " + name
+        );
+    }
+
+    if (symbol->type == semantic::Type::Void) {
+        throw std::runtime_error(
+            "Interni chyba IR generatoru: funkce nema navratovy typ " + name
+        );
+    }
+
+    std::vector<VirtualRegister> arguments;
+
+    if (ctx->argumentList() != nullptr) {
+        for (auto* expression :
+             ctx->argumentList()->expression()) {
+
+            arguments.push_back(
+                std::any_cast<VirtualRegister>(visit(expression))
+            );
+        }
+    }
+
+    const VirtualRegister result = allocateRegister(symbol->type);
+
+    emit(Call{
+        name,
+        std::move(arguments),
+        result
+    });
+
+    return result;
 }
 
 std::any IRGenerator::visitProcedureCall(
@@ -1115,7 +1187,8 @@ std::any IRGenerator::visitProcedureCall(
 
     emit(Call{
         name,
-        std::move(arguments)
+        std::move(arguments),
+        std::nullopt
     });
 
     return {};

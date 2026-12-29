@@ -19,6 +19,7 @@ struct IRProcedure {
 
     VirtualRegister nextRegister = 0;
     Label nextLabel = 0;
+    semantic::Type returnType = semantic::Type::Void;
 };
 
 class IRProgram {

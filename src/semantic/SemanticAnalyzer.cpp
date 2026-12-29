@@ -101,7 +101,9 @@ void SemanticAnalyzer::registerProcedures(
         Symbol symbol{
             name,
             SymbolKind::Procedure,
-            Type::Void,
+            procedure->type() != nullptr
+            ? typeFromContext(procedure->type())
+            : Type::Void,
             symbols_.currentScopeId(),
             {
                 procedure->getStart()->getLine(),
@@ -138,6 +140,12 @@ std::any SemanticAnalyzer::visitProcedureDeclaration(
 
     scopeIds_[ctx] = symbols_.currentScopeId();
 
+    const Type returnType =
+        ctx->type() != nullptr
+            ? typeFromContext(ctx->type())
+            : Type::Void;
+
+    procedureReturnTypes_.push_back(returnType);
 
     if (ctx->parameterList() != nullptr) {
         for (auto* parameter :
@@ -169,14 +177,122 @@ std::any SemanticAnalyzer::visitProcedureDeclaration(
         }
     }
 
-
     for (auto* statement : ctx->statementList()->statement()) {
         visit(statement);
     }
 
+    procedureReturnTypes_.pop_back();
+
     symbols_.leaveScope();
 
     return {};
+}
+
+std::any SemanticAnalyzer::visitReturnStatement(
+    JazykParser::ReturnStatementContext* ctx
+) {
+    if (procedureReturnTypes_.empty()) {
+        reportError(
+            ctx,
+            "Prikaz 'vrat' lze pouzit pouze uvnitr podprogramu."
+        );
+        return {};
+    }
+
+    const Type expectedType = procedureReturnTypes_.back();
+    const Type actualType = expressionType(ctx->expression());
+
+    if (expectedType == Type::Void) {
+        reportError(
+            ctx,
+            "Podprogram bez navratoveho typu nemuze vracet hodnotu."
+        );
+        return {};
+    }
+
+    if (actualType != expectedType && actualType != Type::Error) {
+        reportError(
+            ctx,
+            "Typ navratove hodnoty neodpovida deklarovanemu typu podprogramu."
+        );
+    }
+
+    return {};
+}
+
+
+std::any SemanticAnalyzer::visitFunctionCall(
+    JazykParser::FunctionCallContext* ctx
+) {
+    const std::string name = ctx->IDENTIFIER()->getText();
+
+    const Symbol* symbol = symbols_.lookup(name);
+
+    if (symbol == nullptr) {
+        reportError(
+            ctx,
+            "Podprogram '" + name + "' nebyl deklarovan."
+        );
+
+        return Type::Error;
+    }
+
+    if (symbol->kind != SymbolKind::Procedure) {
+        reportError(
+            ctx,
+            "Identifikator '" + name +
+            "' neni podprogram."
+        );
+
+        return Type::Error;
+    }
+
+    if (symbol->type == Type::Void) {
+        reportError(
+            ctx,
+            "Podprogram '" + name +
+            "' nema navratovou hodnotu a nelze jej pouzit jako vyraz."
+        );
+
+        return Type::Error;
+    }
+
+    const auto arguments = ctx->argumentList()
+        ? ctx->argumentList()->expression()
+        : std::vector<JazykParser::ExpressionContext*>{};
+
+    if (arguments.size() != symbol->parameterTypes.size()) {
+        reportError(
+            ctx,
+            "Podprogram '" + name +
+            "' ocekava " +
+            std::to_string(symbol->parameterTypes.size()) +
+            " argumentu, ale bylo predano " +
+            std::to_string(arguments.size()) + "."
+        );
+    }
+
+    const std::size_t count = std::min(
+        arguments.size(),
+        symbol->parameterTypes.size()
+    );
+
+    for (std::size_t i = 0; i < arguments.size(); ++i) {
+        const Type argumentType = expressionType(arguments[i]);
+
+        if (i < count &&
+            !isError(argumentType) &&
+            argumentType != symbol->parameterTypes[i]) {
+            reportError(
+                arguments[i],
+                "Argument " + std::to_string(i + 1) +
+                " podprogramu '" + name +
+                "' ma nespravny typ."
+            );
+        }
+    }
+
+    return symbol->type;
 }
 
 std::any SemanticAnalyzer::visitProcedureCall(
@@ -1100,6 +1216,10 @@ std::any SemanticAnalyzer::visitPrimary(
 
     if (ctx->PRAVDA() != nullptr || ctx->NEPRAVDA() != nullptr) {
         return Type::Boolean;
+    }
+
+    if (ctx->functionCall() != nullptr) {
+        return visit(ctx->functionCall());
     }
 
     if (ctx->IDENTIFIER() != nullptr) {

@@ -40,11 +40,78 @@ std::vector<std::string> IRValidator::validate(
             "Procedure '" + procedure.name + "': ";
     
         for (const auto& instruction : procedure.instructions) {
-            if (const auto* call = std::get_if<Call>(&instruction)) {
-                if (procedureNames.count(call->procedure) == 0) {
+            const auto* call = std::get_if<Call>(&instruction);
+    
+            if (call == nullptr) {
+                continue;
+            }
+    
+            const auto calleeIt = std::find_if(
+                program.procedures().begin(),
+                program.procedures().end(),
+                [&](const IRProcedure& candidate) {
+                    return candidate.name == call->procedure;
+                }
+            );
+    
+            if (calleeIt == program.procedures().end()) {
+                errors.push_back(
+                    prefix + "call to undefined procedure: " +
+                    call->procedure
+                );
+                continue;
+            }
+    
+            const IRProcedure& callee = *calleeIt;
+    
+            if (call->arguments.size() != callee.parameterTypes.size()) {
+                errors.push_back(
+                    prefix + "call to '" + call->procedure +
+                    "' has incorrect argument count"
+                );
+            }
+    
+            const std::size_t count = std::min(
+                call->arguments.size(),
+                callee.parameterTypes.size()
+            );
+    
+            for (std::size_t i = 0; i < count; ++i) {
+                const VirtualRegister argument = call->arguments[i];
+    
+                if (argument >= procedure.registerTypes.size()) {
+                    continue;
+                }
+    
+                if (procedure.registerTypes[argument] !=
+                    callee.parameterTypes[i]) {
                     errors.push_back(
-                        prefix + "call to undefined procedure: " +
-                        call->procedure
+                        prefix + "argument " + std::to_string(i + 1) +
+                        " of call to '" + call->procedure +
+                        "' has incorrect type"
+                    );
+                }
+            }
+    
+            if (callee.returnType == semantic::Type::Void) {
+                if (call->result.has_value()) {
+                    errors.push_back(
+                        prefix + "void procedure '" + call->procedure +
+                        "' cannot produce a result"
+                    );
+                }
+            } else {
+                if (!call->result.has_value()) {
+                    errors.push_back(
+                        prefix + "function '" + call->procedure +
+                        "' must produce a result"
+                    );
+                } else if (*call->result < procedure.registerTypes.size() &&
+                           procedure.registerTypes[*call->result] !=
+                               callee.returnType) {
+                    errors.push_back(
+                        prefix + "result type of call to '" +
+                        call->procedure + "' does not match return type"
                     );
                 }
             }
@@ -520,6 +587,34 @@ void IRValidator::validateProcedure(
             } else if constexpr (std::is_same_v<T, Call>) {
                 for (const VirtualRegister argument : op.arguments) {
                     validateRegister(argument);
+                }
+            
+                if (op.result.has_value()) {
+                    defineRegister(*op.result);
+                }
+            
+            } else if constexpr (std::is_same_v<T, Return>) {
+                if (op.value.has_value()) {
+                    validateRegister(*op.value);
+            
+                    if (*op.value < procedure.registerTypes.size()) {
+                        const auto actualType =
+                            procedure.registerTypes[*op.value];
+            
+                        if (procedure.returnType == semantic::Type::Void) {
+                            errors.push_back(
+                                prefix + "Void procedure cannot return a value"
+                            );
+                        } else if (actualType != procedure.returnType) {
+                            errors.push_back(
+                                prefix + "Return value type does not match procedure return type"
+                            );
+                        }
+                    }
+                } else if (procedure.returnType != semantic::Type::Void) {
+                    errors.push_back(
+                        prefix + "non-Void procedure must return a value"
+                    );
                 }
             
             } else if constexpr (std::is_same_v<T, LabelDefinition>) {

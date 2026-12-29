@@ -91,6 +91,10 @@ public:
     return visitChildren(ctx);
   }
 
+  virtual std::any visitReturnStatement(JazykParser::ReturnStatementContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
   virtual std::any visitParameterList(JazykParser::ParameterListContext *ctx) override {
     return visitChildren(ctx);
   }
@@ -100,6 +104,10 @@ public:
   }
 
   virtual std::any visitProcedureCall(JazykParser::ProcedureCallContext *ctx) override {
+    return visitChildren(ctx);
+  }
+
+  virtual std::any visitFunctionCall(JazykParser::FunctionCallContext *ctx) override {
     return visitChildren(ctx);
   }
 

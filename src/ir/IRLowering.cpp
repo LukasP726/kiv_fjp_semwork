@@ -17,6 +17,7 @@ IRProgram IRLowering::lower(const IRProgram& program) const {
     main.scopeId = program.mainProcedure().scopeId;
     main.parameters = program.mainProcedure().parameters;
     main.parameterTypes = program.mainProcedure().parameterTypes;
+    main.returnType = program.mainProcedure().returnType;
     main.instructions = program.mainProcedure().instructions;
     main.registerTypes = program.mainProcedure().registerTypes;
     main.nextRegister = program.mainProcedure().nextRegister;
@@ -33,6 +34,7 @@ IRProgram IRLowering::lower(const IRProgram& program) const {
         destination.instructions = source.instructions;
         destination.parameters = source.parameters;
         destination.parameterTypes = source.parameterTypes;
+        destination.returnType = source.returnType;
         destination.registerTypes = source.registerTypes;
         destination.nextRegister = source.nextRegister;
         destination.nextLabel = source.nextLabel;

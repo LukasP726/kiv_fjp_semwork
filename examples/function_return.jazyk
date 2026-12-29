@@ -1,0 +1,7 @@
+procedura secti(celočíselná x, celočíselná y) vrací celočíselná
+    vrať x plus y
+konec
+
+celočíselná proměnná vysledek je secti(10, 20)
+
+vypiš vysledek

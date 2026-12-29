@@ -1,0 +1,6 @@
+procedura vratDeset() vrací celočíselná
+    vrať 10
+konec
+
+celočíselná proměnná vysledek je vratDeset()
+vypiš vysledek

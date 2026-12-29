@@ -57,11 +57,15 @@ public:
 
     virtual std::any visitProcedureDeclaration(JazykParser::ProcedureDeclarationContext *context) = 0;
 
+    virtual std::any visitReturnStatement(JazykParser::ReturnStatementContext *context) = 0;
+
     virtual std::any visitParameterList(JazykParser::ParameterListContext *context) = 0;
 
     virtual std::any visitParameterDeclaration(JazykParser::ParameterDeclarationContext *context) = 0;
 
     virtual std::any visitProcedureCall(JazykParser::ProcedureCallContext *context) = 0;
+
+    virtual std::any visitFunctionCall(JazykParser::FunctionCallContext *context) = 0;
 
     virtual std::any visitArgumentList(JazykParser::ArgumentListContext *context) = 0;
 

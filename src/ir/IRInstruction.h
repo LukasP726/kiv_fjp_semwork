@@ -4,6 +4,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include <optional>
 
 #include "../semantic/Type.h"
 
@@ -104,6 +105,7 @@ struct WriteCharacter {
 struct Call {
     std::string procedure;
     std::vector<VirtualRegister> arguments;
+    std::optional<VirtualRegister> result;
 };
 
 struct LabelDefinition {
@@ -120,7 +122,9 @@ struct CopyValue {
     VirtualRegister source;
 };
 
-struct Return {};
+struct Return {
+    std::optional<VirtualRegister> value;
+};
 
 using IRInstruction = std::variant<
     DeclareVariable,

@@ -125,6 +125,14 @@ private:
         JazykParser::ProcedureDeclarationContext* ctx
     ) override;
 
+    std::any visitReturnStatement(
+        JazykParser::ReturnStatementContext* ctx
+    ) override;
+
+    std::any visitFunctionCall(
+        JazykParser::FunctionCallContext* ctx
+    ) override;
+
     std::any visitProcedureCall(
         JazykParser::ProcedureCallContext* ctx
     ) override;

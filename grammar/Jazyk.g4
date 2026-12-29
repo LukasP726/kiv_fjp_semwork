@@ -26,6 +26,7 @@ statement
     | readStatement
     | writeStatement
     | procedureCall
+    | returnStatement
     ;
 
 variableDeclaration
@@ -110,9 +111,14 @@ writeStatement
 procedureDeclaration
     : PROCEDURA IDENTIFIER
       (LPAREN parameterList? RPAREN)?
+      (VRACI type)?
       separators*
       statementList
       KONEC
+    ;
+
+returnStatement
+    : VRAT expression
     ;
 
 parameterList
@@ -126,6 +132,10 @@ parameterDeclaration
 procedureCall
     : ZAVOLEJ IDENTIFIER
       (LPAREN argumentList? RPAREN)?
+    ;
+
+functionCall
+    : IDENTIFIER LPAREN argumentList? RPAREN
     ;
 
 argumentList
@@ -177,6 +187,7 @@ primary
     : INTEGER
     | PRAVDA
     | NEPRAVDA
+    | functionCall
     | IDENTIFIER
     | LPAREN expression RPAREN
     ;
@@ -222,6 +233,9 @@ VYPIS        : 'vypiš';
 
 PRAVDA       : 'pravda';
 NEPRAVDA     : 'nepravda';
+
+VRACI        : 'vrací';
+VRAT         : 'vrať';
 
 // Multi-word operators.
 // Longer tokens must be defined before shorter competing tokens.
