@@ -1,59 +1,46 @@
-# JAZYK – překladač do PL/0
+# JAZYK – překladač českého programovacího jazyka do PL/0
 
-## 1. O projektu
+JAZYK je experimentální imperativní programovací jazyk s českou syntaxí, vytvořený jako semestrální práce z předmětu KIV/FJP. Projekt obsahuje překladač implementovaný v C++17. Zdrojový program se zpracuje pomocí lexeru a parseru generovaných nástrojem ANTLR, následně projde sémantickou analýzou, generováním a validací mezireprezentace (IR), loweringem a generováním instrukcí cílového jazyka PL/0.
 
-JAZYK je experimentální programovací jazyk vytvořený v rámci semestrální práce z předmětu KIV/FJP.
+## Funkce jazyka
 
-Cílem projektu je navrhnout jednoduchý programovací jazyk s českou syntaxí a implementovat překladač do instrukčního jazyka PL/0.
+Jazyk podporuje celočíselný a logický datový typ, proměnné a konstanty, aritmetické a logické výrazy, porovnávání, podmíněné příkazy a několik druhů cyklů. K dispozici jsou také podprogramy s parametry předávanými hodnotou a návratovými hodnotami, výběr větve `VYBER`/`PRIPAD`, vstup a výstup a několik forem přiřazení.
 
-Překladač je implementován v C++17. Pro lexikální a syntaktickou analýzu využívá ANTLR 4.13.2 a jeho C++ runtime. Sémantická analýza je implementována pomocí ANTLR Visitoru.
+Přehled hlavních konstrukcí:
 
-Projekt aktuálně obsahuje funkční lexikální, syntaktickou a sémantickou analýzu. Kontroluje deklarace identifikátorů, rozsahy platnosti, typovou kompatibilitu výrazů a další sémantická pravidla jazyka.
+| Oblast | Konstrukce |
+|---|---|
+| Deklarace | `celočíselná proměnná`, `logická proměnná`, `celočíselná konstanta`, `logická konstanta` |
+| Přiřazení | jednoduché, řetězené a paralelní přiřazení |
+| Podmínky | `POKUD`/`PAK`, volitelná větev `JINAK`, ternární operátor |
+| Cykly | `DOKUD`/`DELEJ`, `PRO`/`OD`/`DO`, `OPAKUJ`/`DOKUD` a `DELEJ`/`DOKUD` |
+| Výběr | `VYBER`, `PRIPAD`, volitelná větev `JINAK` |
+| Podprogramy | `PROCEDURA`, parametry, volání pomocí `ZAVOLEJ`, návratová hodnota pomocí `VRACI` a `VRAT` |
+| Vstup a výstup | `PRECTI` a `VYPIS` |
+| Výrazy | `PLUS`, `MINUS`, `KRAT`, `DELENO`, `A`, `NEBO`, `NE`, relační operátory |
 
-Generování instrukčního kódu PL/0 zatím není implementováno.
+Identifikátory mohou obsahovat české znaky včetně diakritiky. Komentáře začínají znakem `#` a pokračují do konce řádku. Příkazy lze oddělovat novým řádkem nebo středníkem.
 
-## 2. Použité technologie
+## Architektura překladače
 
-- C++17
-- CMake
-- ANTLR 4.13.2
-- ANTLR C++ Runtime 4.13.2
-- PL/0 jako cílový jazyk
+Překlad probíhá v několika navazujících fázích:
 
-Pro sestavení jsou potřeba C++ překladač, CMake, systémové vývojové knihovny a sestavený ANTLR C++ Runtime.
+1. **Lexikální a syntaktická analýza** – ANTLR zpracuje zdrojový text podle gramatiky `grammar/Jazyk.g4` a vytvoří syntaktický strom.
+2. **Sémantická analýza** – návštěvník stromu kontroluje deklarace, rozsahy platnosti, druhy symbolů a typovou kompatibilitu operací a přiřazení.
+3. **Generování IR** – syntaktické konstrukce se převádějí do typované mezireprezentace s virtuálními registry a explicitním řízením toku programu.
+4. **Validace IR** – kontroluje se strukturální a typová konzistence mezireprezentace, návaznost řízení toku a použití virtuálních registrů.
+5. **Lowering IR** – vyšší instrukce se převádějí na jednodušší instrukce vhodné pro cílový backend.
+6. **PL/0 backend** – výsledná mezireprezentace se převádí na instrukce PL/0.
 
-Java je potřeba při regenerování parseru z gramatiky. Pro běžné sestavení lze využít již vygenerované zdrojové soubory uložené v repozitáři.
+Implementace jednotlivých fází je rozdělena mezi adresáře `src/semantic`, `src/ir` a `src/backend`.
 
-## 3. Struktura projektu
+## Požadavky
 
-```text
-jazyk/
-├── grammar/       # Zdrojová gramatika ANTLR
-├── generated/     # Vygenerovaný lexer, parser a visitor
-├── src/           # Implementace překladače v C++
-├── tests/         # Automatické testy a testovací programy
-├── scripts/       # Pomocné skripty
-├── docs/          # Podrobnější dokumentace
-├── CMakeLists.txt
-└── README.md
-```
+Projekt používá C++17, CMake 3.20 nebo novější a ANTLR 4.13.2 včetně C++ runtime. Pro regenerování parseru z gramatiky je navíc potřeba Java a ANTLR JAR odpovídající verze.
 
-## 4. Rychlý start
+CMake očekává ANTLR runtime v cestě nastavené proměnnou `ANTLR4_RUNTIME_DIR`. Pokud není nastavena, používá výchozí relativní cestu definovanou v `CMakeLists.txt`.
 
-### Požadavky
-
-Na Kali Linuxu nebo Debianu lze základní nástroje nainstalovat příkazy:
-
-```bash
-sudo apt update
-sudo apt install -y build-essential cmake git uuid-dev
-```
-
-Před sestavením musí být k dispozici ANTLR C++ Runtime 4.13.2 včetně sestavené statické knihovny.
-
-Postup instalace a konfigurace závislostí popisuje [dokumentace vývojového prostředí](docs/DEVELOPMENT.md).
-
-### Sestavení
+## Sestavení
 
 V kořenovém adresáři projektu spusť:
 
@@ -61,104 +48,76 @@ V kořenovém adresáři projektu spusť:
 ./scripts/build.sh
 ```
 
-Pokud je ANTLR runtime umístěn mimo výchozí adresář, nastav proměnnou `ANTLR4_RUNTIME_DIR`:
+Pokud je ANTLR C++ runtime umístěn jinde, předej jeho cestu:
 
 ```bash
-ANTLR4_RUNTIME_DIR="/cesta/k/antlr4/Cpp" ./scripts/build.sh
+ANTLR4_RUNTIME_DIR="$HOME/Documents/school/fjp/semestralka/tools/antlr4/Cpp" \
+    ./scripts/build.sh
 ```
 
-Výsledný spustitelný soubor bude v `build/jazyk`.
+Skript sestaví projekt do adresáře `build/`. Výsledný překladač se nachází v `build/jazyk`.
 
-### Spuštění
+## Spuštění
+
+Překlad zdrojového souboru lze spustit například takto:
 
 ```bash
-./build/jazyk tests/prvni_program.jazyk
+./build/jazyk examples/first_program.jazyk
 ```
 
-Program načte zdrojový soubor, provede syntaktickou a sémantickou analýzu a vypíše případné diagnostiky.
+Překladač po úspěšné analýze a překladu vytvoří výstupní kód PL/0. Konkrétní názvy vstupních příkladů se mohou lišit podle obsahu adresáře `examples`.
 
-Při úspěšném dokončení analýzy potvrdí zpracování programu.
+## Testování
 
-**Aktuální omezení:** Překladač zatím negeneruje instrukce PL/0 ani nespouští výsledný program.
-
-## 5. Automatické testy
-
-Projekt používá CTest pro spouštění automatických testů.
-
-Testy aktuálně pokrývají zejména:
-
-- správnost tabulky symbolů a práci s vnořenými rozsahy,
-- deklarace proměnných a konstant,
-- vyhledávání identifikátorů a jejich zastínění,
-- typovou kontrolu výrazů a přiřazení,
-- detekci sémantických chyb,
-- propagaci interního chybového typu a potlačování následných diagnostik.
-
-Testy lze spustit z kořenového adresáře projektu:
+Projekt používá CTest. Po sestavení lze spustit všechny registrované testy:
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
 
-Po změně zdrojových souborů je nejprve nutné projekt znovu sestavit:
+V konfiguraci CMake jsou registrovány testovací cíle pro tabulku symbolů, sémantickou analýzu, vyhodnocování konstantních výrazů, generování IR, validaci IR, lowering IR a PL/0 backend. Testovací zdrojové soubory jsou v adresáři `tests/`.
+
+## Regenerování parseru
+
+Po změně gramatiky `grammar/Jazyk.g4` je nutné znovu vygenerovat C++ lexer, parser a visitor:
 
 ```bash
-./scripts/build.sh
-ctest --test-dir build --output-on-failure
-```
-
-## 6. Regenerování parseru
-
-Pokud se změní `grammar/Jazyk.g4`, je potřeba vygenerovat nové zdrojové soubory ANTLR.
-
-Při dostupném JAR souboru:
-
-```bash
-ANTLR_JAR="$HOME/tools/antlr/antlr-4.13.2-complete.jar" \
+ANTLR_JAR="$HOME/Documents/school/fjp/semestralka/tools/antlr-4.13.2-complete.jar" \
     ./scripts/generate-parser.sh
 ```
 
-Potom projekt znovu sestav:
+Poté projekt znovu sestav:
 
 ```bash
-./scripts/build.sh
+ANTLR4_RUNTIME_DIR="$HOME/Documents/school/fjp/semestralka/tools/antlr4/Cpp" \
+    ./scripts/build.sh
 ```
 
-Přesný postup včetně požadavků na verzi ANTLR je uveden v [dokumentaci vývojového prostředí](docs/DEVELOPMENT.md).
+Zdrojovou pravdou pro syntaxi jazyka je `grammar/Jazyk.g4`; soubory v `generated/jazyk/grammar` jsou generované výstupy ANTLR a neměly by se ručně upravovat.
 
-## 7. Dokumentace
+## Struktura projektu
 
-- [Vývojové prostředí a sestavení](docs/DEVELOPMENT.md)
-- [Architektura překladače](docs/ARCHITECTURE.md)
-- [Specifikace jazyka JAZYK](docs/LANGUAGE.md)
+```text
+.
+├── grammar/                  # Zdrojová ANTLR gramatika
+├── generated/jazyk/grammar/  # Vygenerovaný lexer, parser a visitor
+├── src/
+│   ├── semantic/             # Tabulka symbolů a sémantická analýza
+│   ├── ir/                   # Generování, validace a lowering IR
+│   ├── backend/              # Generování instrukcí PL/0
+│   └── main.cpp              # Vstupní bod překladače
+├── tests/                    # Automatické testy
+├── examples/                 # Ukázkové programy v jazyce JAZYK
+├── scripts/                  # Skripty pro sestavení a generování parseru
+├── docs/                     # Podrobnější dokumentace
+├── CMakeLists.txt
+└── README.md
+```
 
-## 8. Aktuální stav
+## Známá omezení
 
-### Implementováno
+Logické hodnoty jsou reprezentovány celočíselnými hodnotami `1` a `0`. Přímý výpis logického výrazu příkazem `VYPIS` není v současné podobě backendu podporován; logickou hodnotu lze použít v podmínce a podle její hodnoty vypsat celočíselný výsledek.
 
-- [x] Základní gramatika ANTLR
-- [x] Generování C++ lexeru a parseru
-- [x] Sestavení ANTLR C++ Runtime
-- [x] Sestavení projektu pomocí CMake
-- [x] Načítání zdrojového souboru
-- [x] Detekce a diagnostika syntaktických chyb
-- [x] Sémantická analýza pomocí ANTLR Visitor
-- [x] Tabulka symbolů a správa rozsahů platnosti
-- [x] Kontrola deklarací a zastínění identifikátorů
-- [x] Typová kontrola celočíselných a logických výrazů
-- [x] Kontrola přiřazení a konstant
-- [x] Propagace interního chybového typu `Type::Error`
-- [x] Automatické unit testy a jejich spouštění pomocí CTest
+Sémantická kontrola úplnosti návratových cest nevrací zatím záruku, že každá cesta nevoid podprogramem skončí příkazem `VRAT`. Při používání funkcí je proto nutné zajistit návratovou hodnotu na všech relevantních cestách.
 
-### Plánováno
-
-- [ ] Vyhodnocování konstantních výrazů
-- [ ] Generování instrukčního kódu PL/0
-- [ ] Integrační testy s externím interpretem PL/0
-- [ ] Další jazyková rozšíření
-
-## 9. Spolupráce
-
-Před změnou gramatiky je vhodné ověřit, jak se změna projeví na existujících testech. Po každé změně gramatiky je nutné aktualizovat vygenerované soubory a znovu sestavit projekt.
-
-Základním pravidlem je udržovat zdrojovou gramatiku v `grammar/Jazyk.g4` a nepovažovat ručně upravené soubory v `generated/` za zdroj pravdy.
+Podrobnější popis gramatiky, sémantiky a interní architektury bude uveden v dokumentech `docs/` a ve finální technické dokumentaci projektu.
